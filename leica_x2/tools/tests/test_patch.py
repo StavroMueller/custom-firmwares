@@ -1,0 +1,65 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from x2upd import patch, upd
+from x2upd.cli import main
+
+from tests.test_upd import MAIN, SAMPLE
+
+
+def spec(old: str, new: str, firmware="X2-1.100", offset="0x10") -> dict:
+    return patch.load_dict({"firmware": firmware, "patches": [
+        {"section": "main", "offset": offset, "old": old, "new": new, "why": "test"}]})
+
+
+class ApplyTest(unittest.TestCase):
+    def test_changes_the_bytes_and_the_sum_follows(self):
+        sections = upd.parse(SAMPLE)
+        patch.apply(sections, spec("10 11", "aa bb"))
+        self.assertEqual(sections[0].body[0x10:0x12], b"\xaa\xbb")
+        rebuilt = upd.parse(upd.build(sections))[0]
+        self.assertEqual(rebuilt.declared_sum, sum(rebuilt.body))
+
+    def test_refuses_when_the_old_bytes_differ_and_changes_nothing(self):
+        sections = upd.parse(SAMPLE)
+        bad = patch.load_dict({"firmware": "X2-1.100", "patches": [
+            {"section": "main", "offset": "0x10", "old": "10", "new": "aa", "why": "ok"},
+            {"section": "main", "offset": "0x20", "old": "00", "new": "bb", "why": "wrong"}]})
+        with self.assertRaisesRegex(upd.UpdError, "expected 00, found 20"):
+            patch.apply(sections, bad)
+        self.assertEqual(sections[0].body, MAIN)
+
+    def test_refuses_another_firmware_version(self):
+        with self.assertRaisesRegex(upd.UpdError, "for X2-1.110"):
+            patch.apply(upd.parse(SAMPLE), spec("10", "aa", firmware="X2-1.110"))
+
+    def test_refuses_a_length_change(self):
+        with self.assertRaises(upd.UpdError):
+            spec("10", "aa bb")
+
+
+class CliTest(unittest.TestCase):
+    def test_patch_writes_a_valid_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "in.upd").write_bytes(SAMPLE)
+            (tmp / "p.json").write_text(json.dumps({"firmware": "X2-1.100", "patches": [
+                {"section": "ndata", "offset": "0", "old": "01", "new": "09", "why": "t"}]}))
+            self.assertEqual(main(["patch", *(str(tmp / f) for f in ("in.upd", "p.json", "out.upd"))]), 0)
+            self.assertEqual(upd.parse((tmp / "out.upd").read_bytes())[1].body[0], 9)
+            self.assertEqual(main(["info", str(tmp / "out.upd")]), 0)
+
+    def test_a_refused_patch_writes_no_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "in.upd").write_bytes(SAMPLE)
+            (tmp / "p.json").write_text(json.dumps({"firmware": "X2-1.100", "patches": [
+                {"section": "main", "offset": "0", "old": "ff", "new": "09", "why": "t"}]}))
+            self.assertEqual(main(["patch", *(str(tmp / f) for f in ("in.upd", "p.json", "out.upd"))]), 1)
+            self.assertFalse((tmp / "out.upd").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

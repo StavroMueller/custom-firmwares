@@ -17,7 +17,12 @@ cd tools
 python3 -m x2upd info   ../firmware/X2-1_100.upd           # sections, LENGTH and SUM checked
 python3 -m x2upd unpack ../firmware/X2-1_100.upd ../firmware/x2-100/
 python3 -m x2upd pack   ../firmware/x2-100/ ../firmware/X2-custom.upd
+python3 -m x2upd patch  ../firmware/X2-1_100.upd patches.json ../firmware/X2-custom.upd
 ```
+
+A patch file lists byte changes, each with the bytes it expects to replace
+(see `tools/x2upd/patch.py`). If any expected bytes or the firmware version
+don't match, nothing is written.
 
 `pack` sets LENGTH and SUM from the bodies and reads the result back before
 writing it. Unpacking 1.00 and packing it again gives the same bytes.

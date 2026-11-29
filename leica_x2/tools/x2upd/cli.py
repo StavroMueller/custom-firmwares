@@ -3,6 +3,7 @@
     python3 -m x2upd info X2-1_100.upd
     python3 -m x2upd unpack X2-1_100.upd out/
     python3 -m x2upd pack out/ X2-1_100-custom.upd
+    python3 -m x2upd patch X2-1_100.upd patches.json X2-1_100-custom.upd
 """
 
 import argparse
@@ -10,6 +11,7 @@ import json
 import sys
 from pathlib import Path
 
+from . import patch
 from .upd import Section, UpdError, build, byte_sum, parse
 
 MANIFEST = "sections.json"
@@ -43,17 +45,31 @@ def cmd_unpack(args) -> int:
     return 0
 
 
-def cmd_pack(args) -> int:
-    src = Path(args.dir)
-    manifest = json.loads((src / MANIFEST).read_text())
-    sections = [Section(m["name"], m["header"], (src / m["file"]).read_bytes()) for m in manifest]
+def write_checked(sections: list[Section], path: str) -> None:
     data = build(sections)
     # Read it back the way the camera would, so a bad file never leaves here.
     for s in parse(data):
         if s.problems():
             raise UpdError(f"rebuilt section {s.name or 'main'}: {'; '.join(s.problems())}")
-    Path(args.upd).write_bytes(data)
-    print(f"wrote {args.upd} ({len(data)} bytes)")
+    Path(path).write_bytes(data)
+    print(f"wrote {path} ({len(data)} bytes)")
+
+
+def cmd_pack(args) -> int:
+    src = Path(args.dir)
+    manifest = json.loads((src / MANIFEST).read_text())
+    write_checked([Section(m["name"], m["header"], (src / m["file"]).read_bytes())
+                   for m in manifest], args.upd)
+    return 0
+
+
+def cmd_patch(args) -> int:
+    sections = parse(Path(args.upd).read_bytes())
+    spec = patch.load(args.patches)
+    patch.apply(sections, spec)
+    for p in spec["patches"]:
+        print(f"  {p['section']} {p['offset']:#08x}  {p['why']}")
+    write_checked(sections, args.out)
     return 0
 
 
@@ -67,9 +83,11 @@ def main(argv=None) -> int:
     s.add_argument("upd"); s.add_argument("dir"); s.set_defaults(fn=cmd_unpack)
     s = sub.add_parser("pack", help="build a .upd from an unpacked folder, fixing LENGTH and SUM")
     s.add_argument("dir"); s.add_argument("upd"); s.set_defaults(fn=cmd_pack)
+    s = sub.add_parser("patch", help="apply a checked patch file and fix LENGTH and SUM")
+    s.add_argument("upd"); s.add_argument("patches"); s.add_argument("out"); s.set_defaults(fn=cmd_patch)
     args = p.parse_args(argv)
     try:
         return args.fn(args)
-    except (UpdError, OSError) as e:
+    except (UpdError, OSError, KeyError, ValueError) as e:
         print(f"x2upd: {e}", file=sys.stderr)
         return 1
