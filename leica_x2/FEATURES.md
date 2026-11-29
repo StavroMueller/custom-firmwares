@@ -37,10 +37,12 @@ change.
 
 ## Found while mapping the menus
 
-- **A hidden DNG-only mode.** The Compression menu offers only JPEG or
-  DNG + JPEG. Yet "DNG" (#12) and "Compression: DNG" (#263) are in every
-  build's strings, unused. DNG-only would skip a full-size JPEG encode and
-  write on every shot. Being traced.
+- **A hidden DNG-only mode: ready, `10-dng-only`.** The Compression menu
+  offers only JPEG or DNG + JPEG, but Leica built, translated and wired up
+  DNG-only (raw mode 1, handled in the capture and both save paths), then
+  removed its menu entry. Two data words bring it back as the fourth option.
+  Every shot skips the full-size JPEG: roughly 4–8 MB less and about
+  0.2–0.4 s less writing per shot (estimate), and more shots per card.
 
 ## Not worth it
 

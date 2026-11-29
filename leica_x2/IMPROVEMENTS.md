@@ -28,6 +28,7 @@ refuses two that change the same bytes.
 | `08-menu-hide-jpeg-look` | menu 38 → 33 rows: hides Preset Film, Sharpening, Saturation, Contrast, Color space | decoded after patching: same order, each row keeps its own row code (`notes/menu.md`). Set those five as you want them first: they still shape the DNG's built-in preview | none to images |
 | `08-alt-menu-hide-jpeg-look-and-size` | as `08`, and hides Resolution too (32 rows) | as `08`; that Resolution never affects DNG is UNVERIFIED | as `08` |
 | `09-snap-focus-2.5m` | **full-press snap**: a one-motion full press fires at 2.5 m with no AF; a half-press still focuses | reclaims the factory register dump (gate `0x941B4` returns 0), adds 72 bytes at `0x91EF0`, hooks the AF decision at `0x141BC0`. It copies Leica's own move at `0x161740`, and the "full press" bit is read the way Leica's S2 sequence reads it (`notes/snap-focus.md`) | if the fast-press window is short, some quick presses still focus normally; no hardware risk |
+| `10-dng-only` | Compression's "DNG + JPG fine" becomes **"DNG"**: one DNG per shot, no full-size JPEG encoded or written | Leica's hidden raw mode 1: marked RAW at `0x3111A4`, JPEG pass only for mode 2 (`0x2E9D5C`), continuous drive skips JPEG for mode 1 (`0x2E2068`). Two data words: mode table `0x46E4F8`, label `0x47F754` → string #12 "DNG", in every language (`notes/dng-only.md`). Playback of a lone DNG: UNVERIFIED | pick another Compression option before flashing, or that row shows "Off" until re-picked; if playback can't show a lone DNG, review needs a computer |
 
 ```sh
 cd tools
@@ -172,6 +173,8 @@ of never-called functions in small pieces. See `notes/code-space.md`.
    If black moved to about 64, the real pedestal build follows.
 6. `06` + `07`: in P with auto ISO, dim the light and read shutter and ISO
    from EXIF. ISO should start rising at 1/60 and reach 12500.
-7. `08` (set the five hidden items first), then `09`. Check that a one-motion
+7. `10`: choose "DNG", shoot, and check that only `.DNG` files land on the
+   card, that Play shows them, and that delete works.
+8. `08` (set the five hidden items first), then `09`. Check that a one-motion
    full press jumps to 2.5 m and fires, that half-press then full keeps
    AF, and that MF never moves the lens.
