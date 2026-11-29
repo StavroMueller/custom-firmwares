@@ -81,3 +81,28 @@ Stacks with patches/01 (no overlap; tested: both apply in sequence).
 ## Measuring
 
 Film the lens barrel and the LCD at 240 fps with a phone. Compare the time from half-press to the AF-confirm beep or frame, over 20 trials at fixed scenes (near/far, bright/dim), stock vs patched. Check focus accuracy on a printed test chart at 1 m and 3 m: the stock-to-patched sharpness of the focused frame should match.
+
+## Faster live view during AF: no-go
+
+- **The modes that exist.** The rate table `0x417DC4` lists 11 → 120 fps
+  and 12 → 225 fps. But the mode word is only ever set to 0, 3, 8 or 12
+  (writer `0xA3B80`, all callers pass constants: checked).
+- **What AF uses.** AF picks 8 (60 fps) in bright light and 3 (42 fps)
+  otherwise (`0x159380`, brightness flag `0x5FDB7D9B`), then restores the
+  previous mode.
+- **120 fps is out.** It has no setup routine. One would need video-clock
+  (PLL) values of our own: not done.
+- **225 fps (mode 12) has Leica's own setup, but is rejected:**
+  - **The display isn't fed.** Mode 12's setup doesn't re-enable it: mode
+    8 calls `0x1672C4` around the switch and mode 12 calls `0xA4658`.
+    Live view would freeze during AF.
+  - **The readout is about ¼ of the lines** (`0xF0100020`: 1563 against
+    415 per frame), so contrast is judged on far less vertical detail.
+  - **The motor step clamp is wrong for it.** `0x154054`/`0x154114` know
+    only 120/70/60/42 fps; 225 falls back to a 33 ms period.
+  - **The exposure is capped** at about 4.4 ms per frame, and every AF
+    would add two sensor reprogrammings.
+- **Net:** at most about 150 ms per bright AF, paid for with accuracy and a
+  blank screen. Left alone. Details: the AF-225 investigation, summarised
+  here.
+
