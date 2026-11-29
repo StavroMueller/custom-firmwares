@@ -79,6 +79,8 @@ come from the clipping.
 4.3 % of raw pixels sit at 4095. That is the exposure (ISO 12500 in sun),
 not the firmware.
 
+`tools/dngcheck.py` repeats these measurements on any DNG.
+
 ## Test that settles the open questions
 
 On the stock camera, DNG, straight off the card, zipped:

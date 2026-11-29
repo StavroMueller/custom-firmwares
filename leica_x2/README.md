@@ -9,6 +9,7 @@ checks and rebuilds it. **Nothing has been flashed to a camera yet.**
 | `IMPROVEMENTS.md` | what's verified, what's ready to try and what's next, for DNG and focus |
 | `patches/` | ready-to-try patch files for `x2upd patch`, untested on a camera |
 | `notes/` | what the code does: `autofocus.md`, `image.md` (DNG too), `speed.md` (hardware too), `x-vario.md` (the X Vario compared), `dng-sample.md` (a real DNG, measured) |
+| `tools/dngcheck.py` | measures a DNG: format, black and white tags, black clipping, raw noise smoothing; run it before and after a patch (needs numpy) |
 | `tools/x2upd/` | reads, checks, patches and rebuilds `.upd` files |
 | `tools/tests/` | tests on a made-up `.upd` (`python3 -m unittest discover -s tests -t .` from `tools/`) |
 | `firmware/` | **gitignored.** Put Leica's `.upd` files here; they are Leica's copyright |
