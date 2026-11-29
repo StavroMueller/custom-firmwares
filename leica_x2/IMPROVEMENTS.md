@@ -21,6 +21,8 @@ refuses two that change the same bytes.
 | `02-af-final-drive-wait` | the wait before the final peak−3 move: 10 ms → 3 ms (up to 7 ms per focus) | `0x15D798` returns 10 ms minus the time since a frame-timed point (it reads the live-view rate, `0x16FA50`); both callers (`0x1416BC`, `0x141714`) pass that to the µs busy-wait: CONFIRMED. Why it is frame-aligned: UNVERIFIED | the final move's frame alignment shifts; no AF samples are taken during it |
 | `03-raw-nr-off` | DNGs keep the sensor's real noise: no raw-domain Bayer NR passes | `0x125DA8` `beq` → `b` skips filling the pass list when bit 0 of state `+0x314` is set (`0x125D98`–`0x125DA8`: CONFIRMED). Tiers (`0x18D7F4`): value ≥ 9961 → passes 2, 4 and 8 px (`0x842`), ≥ 5109 → 8 px, else none: CONFIRMED. That state `+0x150` is the menu ISO, and that the DNG is written after this pass: UNVERIFIED | JPEGs at the top ISO tiers lose this NR too (their YUV NR stays): one raw buffer serves both |
 | `03-alt-raw-nr-coarse-only` | instead of `03`: the top tier runs only the 8 px pass, as the 5109+ tier does | pass list `0x842` → `0x8` at `0x18DCDC`: CONFIRMED | pixel-level noise kept, coarse blotches still smoothed |
+| `04-dng-blacklevel-tag` | the DNG gains a `BlackLevel` tag (0 for now; BayerGreenSplit, always the default 0, is dropped) | catalogue entry and slot mapping checked by hand (`notes/black-level.md`); that the tag loop passes each handler its own entry is UNVERIFIED | none to images; worst case the tag is missing or odd, which `dngcheck` shows |
+| `05-test-black-pedestal` | **test build only**: subtract 64 less black on both candidate paths, to find which one feeds the DNG | black is held at 200 by the front end (`0xF00F0228`) and subtracted ×4 in the develop pass (`0x180598`) or the WB-offset hook (`0x1A37E8`): CONFIRMED. Which feeds the DNG: the unknown this build measures | JPEG blacks lift by 64/4095 while it's installed |
 
 ```sh
 cd tools
@@ -72,8 +74,11 @@ uncompressed are confirmed, but there are two real problems.
 3. Lesser: no `ForwardMatrix` or `BaselineExposure`. Better colour matrices
    would need a colour-target shot, not code.
 
-**Ready:** `03-raw-nr-off` (or `03-alt`). **In progress:** the black
-pedestal. Check both with `tools/dngcheck.py` on a defocused plain surface
+**Ready:** `03-raw-nr-off` (or `03-alt`) and `04-dng-blacklevel-tag`.
+**Black pedestal:** found where black is held (200, front end) and
+subtracted (develop pass or WB-offset hook, `notes/black-level.md`). The
+test build `05` tells which path feeds the DNG, and then the real build
+sets `BlackLevel=64`. Check both with `tools/dngcheck.py` on a defocused plain surface
 at ISO 12500, stock against patched: lag-1 correlation near −0.05 after `03`.
 
 **Not relevant to DNG:** JPEG quality, sharpening, and the YUV-stage noise
@@ -158,4 +163,5 @@ of never-called functions in small pieces. See `notes/code-space.md`.
 2. Shoot the tests in `notes/dng-sample.md` on the stock firmware.
 3. Add `03-raw-nr-off`, repeat the ISO 12500 shot, and run `dngcheck`.
 4. Add `01` and `02`; measure AF with a phone's slow-motion video.
-5. The black pedestal, once it's ready.
+5. `04` + `05` (test): a lens-cap DNG at ISO 12500 through `dngcheck`.
+   If black moved to about 64, the real pedestal build follows.

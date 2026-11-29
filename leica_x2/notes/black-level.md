@@ -1,0 +1,108 @@
+# X2 1.1: black level in DNGs
+
+CONFIRMED = instructions or data read at the cited address. UNVERIFIED = inferred.
+
+## The black level is 200 (12-bit) at the sensor front end (CONFIRMED)
+
+- CCD CRCT block at 0xF00F0200–0x2B4 is written by driver 0xBD03C (dispatcher
+  0x18B5C0, ISP runner slot 2). Its tuning hook 0x1A3258 overwrites the params:
+  [0x40]=200 (`0x1a32e4 mov r1,#0xc8`, again `0x1a3750` for modes 0/3/0x12),
+  which goes to 0xF00F0228 (14-bit field: `0xbd040 lsl #0x12; lsr #0x12`,
+  `0xbd140 ldr r1,[r0,#0x40]; str → 0xf00f0228`). [0x30..0x3c] give a window
+  rows 8..60, columns 1246..3348 (scaled per readout mode: 0x1a3474 onward),
+  which looks like the optical-black (OB) rows (UNVERIFIED meaning).
+- 0xC6648 reads 0xF00F0228 back ("black"); 0xC6634 writes it.
+- Digital gain 0x18D050 (gain %, from 0x10A6A0) keeps the black at that level:
+  pre-offset r4 = black·100/gain − black → 0xF00F0308/30C, gain Q10 →
+  0x310/314, post-offset 0 → 0x318/31C, and offsets to 0x3C0 block (bit 8).
+  (x + b/g − b)·g = b at x = b. So high ISO multiplies around black 200.
+- Capture sequence 0x1A6758: at 0x1A6D38, if flag 0x5FDE63F4 (`0x1631d0`)
+  == 1 it zeroes black (0xC6634(0)), 0x200, gains 1.0 (`mov r0,#0x400`,
+  0xC66C4); otherwise it runs 0x18B5C0(1), 0x18C1C4(1), 0x18D008 (normal).
+  Setter 0x1631BC is called from 0x1237FC, 0x163040, 0x164CD8, 0x164DDC,
+  0x1A66FC, 0x1A6734 (not traced: probably a factory/raw-test mode).
+
+## Where black is subtracted
+
+- **Develop pass, SIG1 WHITE BALANCE offsets (CONFIRMED).** Driver 0xBD424
+  writes four 15-bit offsets to 0xF01134C0/C4. Hook 0x1A37E8 sets all four
+  to 800 = 200·4 (`mov r2,#200,#30` at 0x1a37ec/f4/fc/804; modes 0 and 3
+  again at 0x1a3824..83c) and to 0 in mode 1 when [0x5FDA5238+0x80]==1
+  (dark frame already subtracted). 0x18040C also sets them from the register:
+  `0x180598 bl 0xc6648; lsl r1,r1,#2; cmp 0xfff; movhi` → 0xBD424 (when
+  +0x80==0). 14-bit domain = raw12·4, so this removes the 200 pedestal.
+- **Front-end output offset 0xF00F0044 (CONFIRMED code, enable UNVERIFIED).**
+  Driver 0xC0AB0 (dispatcher 0x18C59C): 0x044 = (low14(0x3C4) + param) &
+  0xFFF, enable bit 16 of 0xF00F0000. Hook 0x1A42A0 sets param = 0xF38
+  (−200 in 12-bit; literal 0x1A4FBC, used at 0x1a42a0 and 0x1a42bc). Its
+  enable comes from RAM 0x5FDE94D4 (builder 0x18E574, 8 bytes), which no
+  code writes through a literal; it is BSS, so probably 0 (path off).
+- **0xF00F0038 (bit 4, driver 0xBF760)**: 800 − 4·low14(0x3C4); enable from
+  data 0x4C9CA4[0] = 0 in every mode → off (CONFIRMED value; meaning UNVERIFIED).
+
+**Which stage produces the DNG's clipped-at-0 data: UNVERIFIED.** The front
+end stores black at 200 (the develop pass subtracts 4·0x228 from it), yet the
+DNG is black 0 with a spike at 0. So the DNG raw is not the front-end buffer
+as stored; it comes after a subtraction. The WB-offset stage of an ISP pass
+is the best candidate (and an ISP raw pass would also explain the measured
+1–2 pixel noise smoothing via SIG0 BAYER_NR), but I did not find the code
+that writes the DNG strip from a buffer, so this is not proven.
+
+## Pedestal candidates (NOT packaged: unverified stage)
+
+P = pedestal in 12-bit. These lift the black in every output of that pass,
+JPEG included, unless the DNG has its own pass.
+- WB hook, all modes but 0/3: 0x1a37ec, 0x1a37f4, 0x1a37fc, 0x1a3804
+  `c8 2f a0 e3` (mov r2,#800) → 800−4P (P=64: mov r2,#0x220 → `88 2f a0 e3`).
+- 0x18040C path: 0x1805a8 `02 00 51 e1` (cmp r1,r2) → sub r1,r1,#4P;
+  0x1805ac `02 10 a0 81` (movhi) → nop. (The clamp to 0xFFF never triggers
+  with black 200.)
+- Highlights: the DNG clips at 4095 after subtraction; with a pedestal P the
+  scene clip point drops by P/4095 (P=64: 1.6 %, 0.02 stop). WhiteLevel stays
+  4095.
+
+## DNG BlackLevel tag (CONFIRMED mechanism)
+
+- Raw SubIFD tag catalogue: header 0x4F4420 → records from 0x4F4430,
+  [idx][type<<16|tag][count][value ptr]. BlackLevel: 0x4F4B90, idx 0x75,
+  RATIONAL ×1, value 0x5FE1858C (8 bytes before 0x5FE18594).
+  BlackLevelRepeatDim idx 0x74, ActiveArea idx 0x80, LinearizationTable 0x73
+  also exist, unregistered.
+- A tag is written when a callback is registered in the IFD's array at
+  ctx+0x288+4·(idx+1). Registration for the raw SubIFD: 0x240210–0x240384
+  (`add r2,r3,#0x288; add r2,r2,#off; ldr ip,=wrapper; str`). Decoding those
+  slots gives 22 of the 24 tags in the real DNG's raw SubIFD and nothing
+  else; NewSubfileType and OpcodeList3 are registered elsewhere.
+- Each wrapper (e.g. 0x243854) calls 0x34E0D4(rec,0,0), checks [rec+4]
+  (count) and [rec+8] (value ptr), then the handler, which writes the value
+  at [rec+8]. BayerGreenSplit: slot +0x1F4 (0x24033c), wrapper 0x243854
+  (only registration: pool 0x24067c), handler 0x238760 (only caller
+  0x2438c0; r1 unused after the call).
+- Patch `dng-blacklevel-tag-0.json`: move that registration to +0x1D8
+  (BlackLevel) and make the handler write RATIONAL 0/1. BayerGreenSplit (0,
+  the DNG default) disappears; BlackLevel 0/1 appears. No image change.
+  With a pedestal, the same handler takes `mov r0,#P`.
+- The writer loop that calls the callbacks was not located; the
+  slot↔tag mapping rests on the 22-of-24 match above.
+
+## Packaged after hand checks
+
+- `patches/04-dng-blacklevel-tag.json`. Checked:
+  - BlackLevel is catalogue entry `0x75` (RATIONAL, 1 value, storage
+    `0x5FE1858C`, 8 bytes up to the next entry's `0x5FE18594`).
+  - BayerGreenSplit is entry `0x7C`.
+  - Callback slots are entry + 1: `0x1D8/4` = 118 and `0x1F4/4` = 125. The
+    same rule holds for WhiteLevel (entry `0x78`, slot 121 registered at
+    `0x24030C`).
+  - Nothing else registers slot 118.
+  - Still UNVERIFIED: that the tag loop passes each handler its own entry.
+- `patches/05-test-black-pedestal.json`, a **test build**, which moves
+  black to 64 on both candidate paths:
+  - The develop path's black comes from `0xC6648`, which reads `0xF00F0228`.
+    The patch is `subs r1,r1,#256` / `movmi r1,#0` at `0x1805A8`, with a
+    floor because a factory mode sets black to 0.
+  - The WB-offset hook's four 800s become 544.
+  - BlackLevel stays 0, so a failed test leaves no wrongly tagged files.
+  - `dngcheck` on a lens-cap ISO 12500 DNG shows which path feeds the DNG:
+    the pile-up at 0 moves to about 64, or it doesn't.
+
