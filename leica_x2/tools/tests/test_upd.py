@@ -36,6 +36,14 @@ class ParseTest(unittest.TestCase):
         broken = SAMPLE.replace(b"SUM=395", b"SUM=396")
         self.assertEqual(upd.parse(broken)[2].problems(), ["SUM=396, body sums to 395"])
 
+    def test_reads_a_single_section_file_like_the_x_vario(self):
+        # XV-1_100.upd: one section, and Leica's header really says "v6H1-77\0"
+        body = b"\x10\x20" * 50
+        one = section(f"LENGTH={len(body)} SG6H1 VER=v6H1-77\\0 DVR=XV-1.100 SUM={sum(body)}", body)
+        (only,) = upd.parse(one)
+        self.assertEqual((only.name, only.body, only.problems()), ("", body, []))
+        self.assertEqual(upd.build([only]), one)
+
     def test_rejects_a_file_cut_short(self):
         with self.assertRaises(upd.UpdError):
             upd.parse(SAMPLE[:-1])

@@ -27,6 +27,9 @@ A patch file lists byte changes, each with the bytes it expects to replace
 (see `tools/x2upd/patch.py`). If any expected bytes or the firmware version
 don't match, nothing is written.
 
+It also reads the Leica X Vario's `.upd` (model `SG6H1`, one section),
+which comes from the same platform.
+
 `pack` sets LENGTH and SUM from the bodies and reads the result back before
 writing it. Unpacking 1.1 and packing it again gives the same bytes.
 
