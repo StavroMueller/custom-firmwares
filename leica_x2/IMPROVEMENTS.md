@@ -46,17 +46,27 @@ runs. If it won't, the next step is a version bump in the header.
   and `0x46DF64`; AsShotNeutral from the white balance gains. No code was
   found that fills ForwardMatrix, BlackLevel or the crop tags.
 
-**No DNG patch is ready.** Everything read so far says the DNG is already
-honest 12-bit data. The open questions are settled fastest by one real file:
+**Measured on a real ISO 12500 DNG** (`notes/dng-sample.md`): 12-bit and
+uncompressed are confirmed, but there are two real problems.
 
-1. Shoot a DNG on the stock camera (a high-ISO one is best) and run
-   `exiftool -a -G1 -u file.DNG`. That shows BitsPerSample, BlackLevel,
-   LinearizationTable, ForwardMatrix and the crop.
-2. If BlackLevel is missing or wrong, fixing it is the most valuable
-   metadata change. Its handler isn't found yet.
-3. Better colour matrices need a colour target shot, not code.
-4. Only if high-ISO DNGs look smeared: trace the Bayer NR output to the DNG
-   write before proposing to turn it off.
+1. **Black is clipped at 0 (CONFIRMED).** The camera subtracts black and
+   throws away the noise below it (95,337 pixels at 0 against 349 at 1),
+   and writes no `BlackLevel` tag. At high ISO that lifts and tints the
+   shadows, and no converter can undo it. The fix is a pedestal: keep an
+   offset and write a matching `BlackLevel`. Where the subtraction happens
+   is not traced yet; that is the next code to find.
+2. **The raw noise is smoothed over 1–2 pixels** (lag-1 correlation +0.11
+   horizontally and +0.24 vertically, against −0.05 for pure noise; gone by
+   lag 3). That is likely noise reduction baked into the DNG, so with it off
+   you could do your own in a converter. Not yet ruled out: denim texture
+   in this one photo.
+3. Lesser: no `ForwardMatrix` or `BaselineExposure`. Better colour matrices
+   would need a colour-target shot, not code.
+
+**No DNG patch is ready.** Next: the two test shots in
+`notes/dng-sample.md` (a defocused plain surface at ISO 100 and 12500, and
+a lens-cap frame), then find the black subtraction and the raw smoothing in
+the firmware.
 
 **Not relevant to DNG:** JPEG quality, sharpening, and the YUV-stage noise
 reduction. Normal stills run in ISP mode 1 (`0x18D570`: mode 2 only when
@@ -105,6 +115,6 @@ but **nothing carries over to X2 DNGs**:
 ## Order of work
 
 1. Flash `00-canary`.
-2. Send one stock DNG (high ISO) and its `exiftool` output.
+2. The two test shots in `notes/dng-sample.md`.
 3. `01-af-shorter-waits`; measure with a phone's slow-motion video.
 4. DNG metadata fixes, guided by what that file shows.
