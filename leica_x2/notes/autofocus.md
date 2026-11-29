@@ -1,4 +1,4 @@
-# Leica X2 1.00 autofocus: reverse-engineering notes
+# Leica X2 1.1 autofocus: reverse-engineering notes
 
 All addresses are runtime addresses = offsets in `main.bin` (load address 0).
 In the `.upd`, add 0x60. `0x504Cxxxx` addresses are the image at

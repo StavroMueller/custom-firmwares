@@ -28,14 +28,17 @@ A patch file lists byte changes, each with the bytes it expects to replace
 don't match, nothing is written.
 
 `pack` sets LENGTH and SUM from the bodies and reads the result back before
-writing it. Unpacking 1.00 and packing it again gives the same bytes.
+writing it. Unpacking 1.1 and packing it again gives the same bytes.
 
 ## Firmware versions
 
 | File | Version | Date | Notes |
 |---|---|---|---|
-| `X2-1_100.upd` | 1.00 | 10 May 2012 | launch firmware; the one studied here |
-| ? | 1.1 | June 2012 | Leica's last X2 release: high-ISO noise, auto white balance. Not studied yet |
+| `X2-1_100.upd` | 1.1 | built 10 May 2012, released June 2012 | Leica's last X2 release (high-ISO noise, auto white balance); the one studied here |
+
+The header says `DVR=X2-1.100`: Leica writes 1.1 as `1.100`, and its
+install guide names this file as version 1.1. The firmware's version for
+the launch release is not known; it isn't needed.
 
 Leica's install steps: charged battery, card formatted in the camera, the
 `.upd` in the card's top folder, then power on holding INFO.

@@ -1,6 +1,6 @@
 # Improving the X2: speed, focus and image quality
 
-What firmware 1.00 does, what could be better, and what is ready to try.
+What firmware 1.1 (the last X2 release) does, what could be better, and what is ready to try.
 Details and evidence are in `notes/autofocus.md`, `notes/image.md` and
 `notes/speed.md`. Offsets are in `main.bin` (= runtime address).
 **CONFIRMED** means read in the code; **LIKELY** means inferred. **Nothing
@@ -57,7 +57,7 @@ NR, defect correction, shading, colour matrix, gamma, edge enhancement
 ×2/4/8, long-exposure dark-frame subtraction and more. Per-ISO tuning
 **stops at ISO 790**: everything from ISO 1600 to 12500 gets ISO-800 noise
 reduction and sharpening, and edge gain drops to 0 from ISO 960. That is the
-biggest weakness, and it fits Leica's 1.1 "improved high-ISO noise".
+biggest weakness, and 1.1 is Leica's last release, so nobody fixed it.
 
 | # | Idea | Where | Gain | Risk | Conf. |
 |---|---|---|---|---|---|
@@ -67,10 +67,7 @@ biggest weakness, and it fits Leica's 1.1 "improved high-ISO noise".
 | 4 | gentler default sharpening, Standard 60/80/100/140/180 % → 50…160 | `0x428240` | less haloing | low | CONFIRMED |
 | 5 | real ISO 1600–12500 tuning in our own code | empty hooks such as `0x1A3AEC` | the proper fix for #2 | needs free space found for new code | CONFIRMED hooks |
 
-Do first: **get firmware 1.1 and compare it.** Leica already fixed high
-ISO and white balance there; comparing the files tells us what they changed
-and probably beats our own tuning. Also shoot one JPEG and one DNG on the
-stock camera, to read the stock JPEG quality, chroma subsampling and DNG bit
+Do first: shoot one JPEG and one DNG on the stock camera, to read the stock JPEG quality, chroma subsampling and DNG bit
 depth. The DNG has a 256-entry linearization table, so its samples may be
 8-bit companded (LIKELY).
 
@@ -98,8 +95,6 @@ unknown gain.
 
 1. Flash `00-canary`. It confirms the whole route: format, checksums and
    install.
-2. Get 1.1 and compare it with 1.00; port these patches to 1.1 if it's
-   the better base.
-3. `01` and `02`, one at a time; measure AF with a phone's slow-motion
+2. `01` and `02`, one at a time; measure AF with a phone's slow-motion
    video and compare JPEG sizes and quant tables.
-4. High-ISO tuning, then the motor ramp on a bench test.
+3. High-ISO tuning, then the motor ramp on a bench test.

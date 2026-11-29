@@ -1,4 +1,4 @@
-# Leica X2 1.00: speed and hardware notes
+# Leica X2 1.1: speed and hardware notes
 
 Addresses are main.bin offsets = runtime addresses (main loads at 0).
 CONFIRMED = read the code. LIKELY = inferred.

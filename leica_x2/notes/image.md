@@ -1,4 +1,4 @@
-# Leica X2 1.00: image-quality notes
+# Leica X2 1.1: image-quality notes
 
 All addresses are runtime addresses. `main.bin` offset = runtime address for
 code/rodata (base 0). Initialised data is used through the DRAM alias at
@@ -112,8 +112,8 @@ branch to our own code to override any block's params after the stock logic.
 ## Noise reduction and sharpening, still mode 2 (CONFIRMED)
 
 All tiers key on `sens_acq` (ISO). **No tier exists above ~ISO 800**, so
-ISO 1600–12500 get the ISO-800 settings. That matches 1.1's "improved
-high-ISO noise".
+ISO 1600–12500 get the ISO-800 settings. This is firmware 1.1, Leica's
+last X2 release, so its "improved high-ISO noise" did not add such tiers.
 
 1. **BLT_YUV bilateral NR**, builder `0x18f6fc`, 0xA8 bytes (42 u32):
    - <190 `0x504D282C`; ≥190 `0x504D2EBC`; ≥380 `0x504D2E14`; ≥790 `0x504D2D6C`
@@ -150,7 +150,7 @@ Debug names: `wb_adjustment_BA_step/GM_step` (`0x5FDA5C58/5C5C`),
 `adjgain_r/g/b` (`0x5FDA5CE8`), manual presets `MAN_R/G/B5100` and
 `…_2` (`0x5FDA3CC4+0x34..0x3C`, `+0x1D0..0x1D8`), `WBDATALIST`,
 `AWB_DEBUG_MODE` (`0x181f60`). The AWB algorithm itself was not traced.
-Best approach: get 1.1 and diff.
+There is no later firmware to diff against: this file is 1.1, the last.
 
 ## Patch candidates (ranked)
 
@@ -175,5 +175,4 @@ Quality-loop patches 1 and 6 are 4-byte changes; 2–5 are data-only.
 4. Chroma subsampling: read YCbCrSubSampling of a real X2 JPEG.
 5. Meaning of each BLT_YUV / APKNEE field: compare against a Fujitsu
    Milbeaut-style ISP datasheet, or test shots.
-6. Get 1.1 and diff `0x504C8D2C–0x504D7000` (all ISP params) and the AWB
-   code. That shows exactly what Leica changed for high ISO and AWB.
+6. (Dropped: this file is already 1.1, so there is nothing newer to diff.)
