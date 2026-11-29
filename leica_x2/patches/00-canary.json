@@ -1,0 +1,9 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {"section": "ndata", "offset": "0x20984",
+     "old": "4669726d776172652056657273696f6e",
+     "new": "4669726d77617265202843616a756e29",
+     "why": "English menu: 'Firmware Version' reads 'Firmware (Cajun)', to see an update took"}
+  ]
+}

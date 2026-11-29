@@ -1,0 +1,7 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {"section": "main", "offset": "0x1151f4", "old": "902097e5", "new": "6120a0e3",
+     "why": "JPEG: start every capture at quality 97 (ldr r2,[r7,#0x90] -> mov r2,#97); the size fallback still steps down if a file won't fit"}
+  ]
+}
