@@ -4,9 +4,32 @@ Firmware 1.1 (`DVR=X2-1.100`), Leica's last X2 release. Goal: better
 **DNG** files and focus; time after a shot doesn't matter. Evidence is in
 `notes/`: `dng-sample.md` (a real DNG measured), `raw-nr.md`,
 `autofocus.md` and `autofocus-sequence.md`, `saving.md`, `code-space.md`,
-`image.md`, `speed.md`, `x-vario.md`.
+`image.md`, `speed.md`, `x-vario.md`, `black-level.md`, `auto-iso.md`,
+`menu.md`, `snap-focus.md`, `dng-only.md`, `dng-metadata.md`.
 **CONFIRMED** = read in the code; **UNVERIFIED** = inferred, and never the
 basis of a patch. **Nothing here has run on a camera.**
+
+## The recommended set
+
+Some patches replace earlier ones. The set to end up with:
+
+| Patch | For |
+|---|---|
+| `00-canary` | proves the update route |
+| `01-af-shorter-waits`, `02-af-final-drive-wait` | faster focus |
+| `03-raw-nr-off` | DNGs keep the real sensor noise |
+| `10-dng-only` | Compression "DNG": no JPEG written |
+| `11b-autoiso-slowest-and-max` | auto ISO floors 1/250, 1/125, 1/60, 1/30 and max ISO up to 12500 (**replaces 07 and 11**) |
+| `09b-snap-focus-menu` | the simplified menu plus a Snap Focus row: Off, 1 m, 1.5 m, 2.5 m, 5 m, Inf (**replaces 08 and 09**) |
+| `06-autoiso-raise-iso-at-1-60` | ISO starts rising at 1/60 |
+| `12-black-pedestal` | black kept at 64, after the `05` test sets the tag value (**replaces 04 and 05**) |
+| `11b-autoiso-slowest-and-max` | Slowest Speed choices 1/250, 1/125, 1/60, 1/30 (1/8 dropped: the setting is saved in 2 bits, so 4 choices max), and all of `07` | packing entry {mask `0x180`, shift 7} at about `0x47D400`; options and tables in the never-called `0xA7C80`; labels #31/#32 rewritten in 10 languages; decoded from the stacked firmware (`notes/menu.md`) | a stored 1/8 becomes 1/125 |
+| `09b-snap-focus-menu` | `08`'s simplified menu plus a **Snap Focus** row (Off / 1 m / 1.5 m / 2.5 m / 5 m / Inf), with snap code that reads it | reuses Leica's removed row ID `0x14B` and its option page; code at `0x92DCC` reviewed; the menu calling convention read at `0x323EF4`/`0x323F24`; decoded from the stacked firmware | whether the chosen distance survives power-off is LIKELY, not proven (default 2.5 m) |
+| `make_dngmeta.py` | builds a patch adding **Artist** and **Copyright** (19 ASCII characters each) and BaselineExposure to every DNG; NoiseProfile and ForwardMatrix once measured | hooks at the ends of the IFD0 and raw registration blocks; catalogue entries `0x26`/`0x48`/`0x7E` match slots 39/73/127, none already used (`notes/dng-metadata.md`) | text may also appear in JPEGs; needs `09` or `09b` (the gate) |
+| a `make_dngmeta.py` build | Artist and Copyright in every DNG; later, noise profile and baseline exposure |
+
+`x2upd patch` refuses any two files that change the same bytes, so a
+replaced patch can't be mixed in by mistake.
 
 ## Ready to try
 
@@ -157,6 +180,17 @@ but **nothing carries over to X2 DNGs**:
 - Its DNG writer is a modified relative of the X2's, with bit depth untraced.
 - Its high-ISO interpolation (anchors up to ISO 9951) feeds the YUV stage,
   so it reaches JPEGs only.
+
+## Looked at and left alone
+
+- **Leica's hidden Noise Reduction row** (item `0x14B`) was a 5-level NR
+  strength, not the long-exposure dark frame. Leica gutted it: its setter
+  stores 0 whatever is chosen (`0x251D48`), and its getter returns 0. A
+  restored row would do nothing. Its ID and option page now carry Snap
+  Focus.
+- **A real dark-frame switch** may exist as a debug mode
+  ("NRMODE OFF / FORCEON") writing `0x5FE13820`. It's not traced to the
+  dark-frame capture.
 
 ## Room for new code
 

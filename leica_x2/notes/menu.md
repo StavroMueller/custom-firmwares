@@ -245,3 +245,201 @@ position table 0x46FA30 (304 B), and `mov r2,#0x26` → `#0x21`/`#0x20` at
 - Every visible row keeps its own (item ID, row-table code) pair from the
   stock firmware. The row table at `0x46FA30` holds a per-row code, not the
   item ID, and moves in step with the items.
+
+## Follow-up: Menu features: NR row (A), snap distance (B), faster slowest speeds (C)
+
+CONFIRMED = read in code or data at the cited address; UNVERIFIED =
+inferred. Addresses are main.bin offsets; NDATA ones say so.
+
+## A. Leica's hidden "Noise Reduction" row: not restored
+
+**It isn't the long-exposure dark frame, and Leica gutted it (CONFIRMED).**
+
+- The orphan option page `0x47E6F4` ("mfNoiseReductmenu", form 0xE) has
+  5 options labelled #90–94: Low, Medium Low, Standard, Medium High, High.
+  These are the same strings as Saturation's options. It was a 5-level
+  noise-reduction strength.
+- Getter `0x3263C4` → `0x251D08` → `0x251D60`, which is `mov r0,#0; bx lr`:
+  always 0.
+- Setter `0x3267C8` → `0x251CD8` → `0x251D48`, which is
+  `mov r1,#0; strb r1,[0x5FDB7F25]`: it ignores the choice and stores 0.
+- The value is read only through the constant getter `0x251D60`, by:
+  - capture settings +0x260 (`0x2DC94C`);
+  - develop structs +0x284 (`0x2DD32C`, `0x2EBE48`) and +0x154 (`0x2EBA9C`);
+  - the metadata packer `0x2399D8`.
+
+  So every capture gets NR level 0 whatever the menu says.
+- The dark-frame flag, state +0x80, is copied from capture-job fields
+  (`0x1243B8` from +0x3C, `0x1257EC` from +0x68, `0x12B610` from +0x0C),
+  not from this setting.
+
+**Restoring the row would show a menu that does nothing.** Making it work
+would mean un-stubbing a JPEG/develop NR strength Leica deliberately
+disabled. For a DNG-only shooter that has no value and unknown risk, so
+nothing is built.
+
+**Found while looking: a debug NR mode, not exposed (CONFIRMED).**
+
+- The factory debug list `0x47A40C` holds (0, "NRMODE OFF"),
+  (1, "NRMODE FORCEON") and (2, "NRMODE FROCEOFF"). Its value goes to byte
+  `0x5FE13820` (`0x2FF9AC`).
+- `0x2E7C40` applies it: 1 → byte `0x5FDB012C+0x16` = 1, 2 → 0, 0 → left
+  alone.
+- Normally `+0x16` is set at `0x3113E4`–`0x311420`: it's 0, except in
+  shooting mode 9 (state `0x5FDAEDE4+0x99`), where it's 0x26D2C0()'s
+  result.
+- It's read at `0x2E0420`, `0x2EBBD4` (develop +0x38), `0x297788`,
+  `0x2977B0` and `0x3085D8`.
+- That `+0x16` is the long-exposure dark frame is **UNVERIFIED**: none of
+  those readers was traced to `0x123008` / `0x1A5500`. A "Long exposure NR"
+  row needs that trace first.
+
+## C. Slowest Speed 1/250, 1/125, 1/60, 1/30: `11b-autoiso-slowest-and-max.json`
+
+**How the setting works (CONFIRMED).**
+
+- Setter `0x24FE88`: position → key via table `0x46E738` (`0x24ED50`:
+  bounds check, then `[table + 8·pos]`, n = `mov r2,#3` at `0x24FE94`).
+  It stores the byte `0x5FDB7F1E`.
+- Getter `0x24FEDC`: key → position via `0x24ED8C` (search, n = `#3` at
+  `0x24FEF4`).
+- Floor: `0x24F298` → `0x24ECE8`, which searches key → word +4 in
+  `0x46E420` (n = `#3` at `0x24F2A0`). It's called only from `0x2548F8`,
+  in `0x2548D4`.
+- The tables are reached only through literals `0x2506E4` and `0x24F880`.
+- The page callbacks `0x325BB4` and `0x3260A0` return 1.
+
+**Why 4 choices, not 5 (CONFIRMED).**
+
+- The key is packed into 2 bits. Packing table `0x47D3A8` (rows: mask,
+  shift, variable, 0, default; `0x320A18` ORs default << shift) has row 4 =
+  mask `0x180`, shift 7, `0x5FDB7F1E`. Its neighbours, bit 6 (`0x40`) and
+  bits 9–12 (`0x1E00`), are in use.
+- The same table's other rows match the save mechanism, so a key of 4 would
+  come back as 0 (`4<<7 & 0x180 = 0`). That this table is what persists
+  settings is LIKELY: `0x318CE4` packs rows like it into a word.
+- So 1/8 was dropped. Key 2, formerly 1/8, now means 1/125. Anyone who had
+  1/8 stored gets 1/125.
+
+**The patch** (supersedes 07 and 11; includes all of 07).
+
+- **Options** at `0xA7C80` (in never-called `0xA7C80`–`0xA7E40`: no
+  branch, no pointer under either base, no outside literal load, all
+  checked):
+  - 1/250: id `0x5F` (the only free id in 0x40–0x7F), label #31;
+  - 1/125: id `0x4C`, #32;
+  - 1/60: id `0x4D`, #25;
+  - 1/30: id `0x4E`, #26.
+- **Index table** `0xA7CF0` = keys 3, 2, 0, 1. **µs table** `0xA7D10` =
+  {0: 16666, 1: 33333, 2: 8000, 3: 4000}.
+- **Page and lookups:** page `0x47DD78` count 3 → 4 and items → `0xA7C80`;
+  literals `0x2506E4` and `0x24F880` repointed; the three `mov r2,#3` →
+  `#4`.
+- **Labels**, whole slots, in all 10 languages: #25 "1/60", #26 "1/30",
+  #31 "1/250" and #32 "1/125". #31 and #32 are the old Max ISO "1600" and
+  "3200", freed by 07's relabel to #17–21. The only item records using
+  #31/#32 are the Max ISO ones (`0x47FF4C`, `0x47FF68`). #30 was avoided:
+  another record (`0x485164`) uses it.
+- **Decoded after patching:** 1/250, 1/125, 1/60 and 1/30 in ENG, JPN, CHS
+  and RUS → 4000, 8000, 16666 and 33333 µs. Max ISO reads 800…12500.
+
+## B. Snap distance in the menu: `09b-snap-focus-menu.json` + `.s`
+
+Supersedes 08 and 09: the menu, the strings and the code need each other.
+
+**The setting byte: `0x5FDB7F25`, Leica's stubbed NR-level byte.**
+
+- Its only writer was stub `0x251D48`, which stores 0. Nothing reads it:
+  getter `0x251D60` returns a constant.
+- The stub runs from the film-preset apply `0x2519C8` (`0x251A68`), whose
+  callers are `0x24F7EC`, `0x2517E0` and `0x255834`. So 09b makes the stub
+  `bx lr`.
+- **Persistence: UNVERIFIED.** The byte is in the per-setting registry at
+  `0x4720B0` (id `0x4A`, profile slot `0x5FDB3AD6`), so it's LIKELY saved
+  with User Profiles. It's in no packing table, so it's LIKELY reset to 0
+  at power-on.
+- That's why value 0 = 2.5 m, patch 09's behaviour.
+
+**The code** (200 B at block B `0x92DCC`–`0x92E94`, assembled with
+keystone and every PC-relative reference checked).
+
+- Hook `0x141BC0` → `bl 0x92DCC`. It runs the original `0x1562E4` first.
+- It reads the setting: Off → normal AF.
+- Otherwise, if `0x3143BC(1)` = 1, it moves the lens exactly as `0x161740`
+  does, to {2500, –, 1000, 1500, 5000, 100000} mm, and returns 0.
+- The getter `0x92E34` and setter `0x92E50` follow the engine's calls:
+  getter(md) at `0x323EF4`, setter(md, pos) at `0x323F24`. They map
+  positions Off, 1 m, 1.5 m, 2.5 m, 5 m, Inf ↔ values 1, 2, 3, 0, 4, 5.
+- The block-B gate patches (`0x941B4`, `0x91EEC`) are included, as in 09.
+- `0x91EF0` is no longer used; the AF agent may take block A.
+
+**The menu.**
+
+- Leica's orphan page `0x47E6F4` gets 6 options at `0x92E94`: Off (#62,
+  existing, localized), 1 m (#74), 1.5 m (#76), 2.5 m (#77), 5 m (#75) and
+  Inf (#73). Ids are `0x6C`–`0x70` plus `0x102`, which is free. Its count,
+  items, getter and setter change.
+- New main row: id `0x14B` (Leica's removed row id, free) with label #72,
+  flags 8 and child `0x47E6F4`, after Image Stabilization. Its row code is
+  `0x34`, unused; only 0x17, 0x2B and 0x2E are special (`0x24F94C`,
+  `0x24F95C`, `0x25AB64`).
+- The main menu has 34 rows: 08's hide plus Snap. Counts at `0x47DCE0` and
+  the three `mov r2` are 34. Four hidden records are kept past the count;
+  Color space's no longer fits, which is harmless because nothing points at
+  them.
+- Strings #72–77 are freed by hiding Preset Film. They're used only by its
+  row (`0x480F60`) and the film-option callback table `0x47E400` (sole user
+  `0x326E2C`); the other runs of 73–77 in rodata are counting sequences.
+  #72 becomes "Snap Focus", or "Snap" where the slot is too small (CHS,
+  CHT, KOR). #73–77 become the distances; the text is English digits in
+  every language.
+
+**Decoded after patching.** The 34 rows are as intended, with row codes
+unique. The option page shows 6 items, and the menu → distance mapping
+round-trips.
+
+## Stacking
+
+- 00–04, 06, 10, 11b and 09b apply together and pass `info`.
+- `x2upd` refuses 09b with 08 or 09, and 11b with 07 or 11.
+
+## Camera tests
+
+- **C.** P mode, auto ISO, Slowest Speed 1/250. Dim the light: EXIF shutter
+  should never be slower than 1/250, with ISO rising to the max. Then power
+  off and on: the setting should still read 1/250.
+- **B.**
+  1. Set Snap Focus = 1 m. A one-motion full press should jump the lens
+     near and fire.
+  2. Set Off: a full press should run AF.
+  3. Set 5 m, power off and on, and re-check the menu. If it reads 2.5 m,
+     the setting isn't persisted and resets to the default.
+  4. Applying a Preset Film can no longer clear it (the stub is a no-op).
+
+### Checked by hand
+
+- **The Noise Reduction row is dead.** Its setter `0x251D48` stores 0
+  whatever is chosen; its getter `0x251D60` returns 0. So it was not
+  restored.
+- **Slowest Speed can hold only 4 values.** It is saved through the packing
+  table entry {mask `0x180`, shift 7, byte `0x5FDB7F1E`} at about
+  `0x47D400`: 2 bits.
+- **The menu calling convention.** Getters are called with `r0` = the page
+  descriptor (`blx r1` at `0x323EF4`); setters with `r0` = page, `r1` =
+  position (`blx r2` at `0x323F24`).
+- **The snap setting byte** `0x5FDB7F25` sits in a settings table at
+  `0x4720BC` next to what looks like a backup copy (`0x5FDB3AD6`), walked by
+  code at `0x265A88`/`0x266AEC`. So it is LIKELY saved with profiles, but
+  not proven.
+- **Decoded from the fully stacked firmware:**
+  - **Main menu:** 34 rows, with "Snap Focus" after Image Stabilization.
+    The row is ID `0x14B`, label #72, and opens page `0x47E6F4`: 6 options,
+    items at `0x92E94`, getter `0x92E34`, setter `0x92E50`.
+  - **Snap options:** "Off" (translated), 1 m, 1.5 m, 2.5 m, 5 m, Inf, in
+    ENG/FRA/KOR/RUS.
+  - **Slowest Speed:** 4 items at `0xA7C80`, "1/250, 1/125, 1/60, 1/30" in
+    ENG/DEU/CHS/RUS.
+  - **Hooks:** `0x141BC0` → `bl 0x92DCC`; `0x251D48` → `bx lr`.
+  - **The snap source was reviewed:** the value ↔ position tables are exact
+    inverses, and the stored value is bounds-checked.
+

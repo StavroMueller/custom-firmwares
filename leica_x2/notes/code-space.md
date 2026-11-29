@@ -15,8 +15,11 @@ CONFIRMED = read the instructions or data cited. UNVERIFIED = inferred.
 - **The code is all ARM.**
   - No pointer with bit 0 set lands on a Thumb `push {lr}`.
   - The one BLX-immediate pattern, at `0x1ED978`, is a literal-pool word.
-  - The only ARMv5 instruction is `clz` (4 uses). There is no `blx`,
-    `ldrd` or `strd`.
+  - No `ldrd` or `strd`, and `clz` is used 4 times. **Correction:** this
+    first said there was no `blx`, but register `blx` is used: the menu
+    engine calls page getters and setters with `blx r1` at `0x323EF4` and
+    `blx r2` at `0x323F24`. There is no immediate `blx` (no ARM→Thumb
+    call).
 
 ## Correction to earlier notes
 
@@ -136,7 +139,8 @@ Excluded from the automatic list:
 
 The firmware has no Thumb code. The core is ARM946E-class, judging by the
 c6 MPU region writes at `0x410`–`0x448`. That class implements Thumb and
-`blx rN` (ARMv5TE), but this firmware never exercises either. Use ARM
+`blx rN` (ARMv5TE). The firmware uses `blx rN` for ARM-to-ARM calls
+through pointers, but never enters Thumb. Use ARM
 unless space forces Thumb; if so, enter with `blx rN` and return with
 `bx lr` (LIKELY to work, untested here).
 
