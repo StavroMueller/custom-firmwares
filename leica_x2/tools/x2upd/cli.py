@@ -3,7 +3,8 @@
     python3 -m x2upd info X2-1_100.upd
     python3 -m x2upd unpack X2-1_100.upd out/
     python3 -m x2upd pack out/ X2-1_100-custom.upd
-    python3 -m x2upd patch X2-1_100.upd patches.json X2-1_100-custom.upd
+    python3 -m x2upd patch X2-1_100.upd a.json b.json X2-1_100-custom.upd
+    python3 -m x2upd asm X2-1_100.upd 0x1151f4 code.s code.json --why "..."
 """
 
 import argparse
@@ -11,7 +12,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import patch
+from . import asm, patch
 from .upd import Section, UpdError, build, byte_sum, parse
 
 MANIFEST = "sections.json"
@@ -64,12 +65,26 @@ def cmd_pack(args) -> int:
 
 
 def cmd_patch(args) -> int:
+    *patch_files, out = args.files
+    if not patch_files:
+        raise UpdError("give at least one patch file, then the output file")
     sections = parse(Path(args.upd).read_bytes())
-    spec = patch.load(args.patches)
+    spec = patch.merge([patch.load(f) for f in patch_files])
     patch.apply(sections, spec)
     for p in spec["patches"]:
-        print(f"  {p['section']} {p['offset']:#08x}  {p['why']}")
-    write_checked(sections, args.out)
+        print(f"  {p['file']:28} {p['section']} {p['offset']:#08x}  {p['why']}")
+    write_checked(sections, out)
+    return 0
+
+
+def cmd_asm(args) -> int:
+    sections = parse(Path(args.upd).read_bytes())
+    address = int(args.address, 0)
+    code = asm.assemble(Path(args.source).read_text(), address, args.thumb)
+    entry = asm.patch_entry(sections, args.section, address, code, args.why)
+    spec = {"firmware": sections[0].field("DVR"), "patches": [entry]}
+    Path(args.out).write_text(json.dumps(spec, indent=2) + "\n")
+    print(f"wrote {args.out}: {len(code)} bytes at {args.section} {address:#x}")
     return 0
 
 
@@ -83,8 +98,16 @@ def main(argv=None) -> int:
     s.add_argument("upd"); s.add_argument("dir"); s.set_defaults(fn=cmd_unpack)
     s = sub.add_parser("pack", help="build a .upd from an unpacked folder, fixing LENGTH and SUM")
     s.add_argument("dir"); s.add_argument("upd"); s.set_defaults(fn=cmd_pack)
-    s = sub.add_parser("patch", help="apply a checked patch file and fix LENGTH and SUM")
-    s.add_argument("upd"); s.add_argument("patches"); s.add_argument("out"); s.set_defaults(fn=cmd_patch)
+    s = sub.add_parser("patch", help="apply checked patch files and fix LENGTH and SUM")
+    s.add_argument("upd")
+    s.add_argument("files", nargs="+", metavar="patches.json ... out.upd")
+    s.set_defaults(fn=cmd_patch)
+    s = sub.add_parser("asm", help="assemble code at an address into a checked patch file")
+    s.add_argument("upd"); s.add_argument("address"); s.add_argument("source"); s.add_argument("out")
+    s.add_argument("--why", required=True, help="one line on what the code does")
+    s.add_argument("--section", default="main")
+    s.add_argument("--thumb", action="store_true")
+    s.set_defaults(fn=cmd_asm)
     args = p.parse_args(argv)
     try:
         return args.fn(args)

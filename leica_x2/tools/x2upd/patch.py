@@ -18,7 +18,24 @@ from .upd import Section, UpdError
 
 
 def load(path: str | Path) -> dict:
-    return load_dict(json.loads(Path(path).read_text()))
+    spec = load_dict(json.loads(Path(path).read_text()))
+    for p in spec["patches"]:
+        p["file"] = Path(path).name
+    return spec
+
+
+def merge(specs: list[dict]) -> dict:
+    """One spec from several, refusing mixed firmware or bytes patched twice."""
+    firmware = {s["firmware"] for s in specs}
+    if len(firmware) != 1:
+        raise UpdError(f"patch files are for different firmware: {', '.join(sorted(firmware))}")
+    patches = [p for s in specs for p in s["patches"]]
+    spans = sorted((p["section"].lower(), p["offset"], p["offset"] + len(p["old"]), p) for p in patches)
+    for (sec_a, _, end_a, a), (sec_b, start_b, _, b) in zip(spans, spans[1:]):
+        if sec_a == sec_b and start_b < end_a:
+            raise UpdError(f"{a.get('file', '?')} and {b.get('file', '?')} both change "
+                           f"{sec_a} {start_b:#x}")
+    return {"firmware": firmware.pop(), "patches": patches}
 
 
 def load_dict(spec: dict) -> dict:

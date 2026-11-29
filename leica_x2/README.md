@@ -20,12 +20,18 @@ cd tools
 python3 -m x2upd info   ../firmware/X2-1_100.upd           # sections, LENGTH and SUM checked
 python3 -m x2upd unpack ../firmware/X2-1_100.upd ../firmware/x2-100/
 python3 -m x2upd pack   ../firmware/x2-100/ ../firmware/X2-custom.upd
-python3 -m x2upd patch  ../firmware/X2-1_100.upd patches.json ../firmware/X2-custom.upd
+python3 -m x2upd patch  ../firmware/X2-1_100.upd a.json b.json ../firmware/X2-custom.upd
+python3 -m x2upd asm    ../firmware/X2-1_100.upd 0x1151f4 code.s code.json --why "what it does"
 ```
 
 A patch file lists byte changes, each with the bytes it expects to replace
-(see `tools/x2upd/patch.py`). If any expected bytes or the firmware version
-don't match, nothing is written.
+(see `tools/x2upd/patch.py`). Several files can be applied together. If any
+expected bytes or the firmware version don't match, or two files change the
+same bytes, nothing is written.
+
+`asm` assembles ARM (or `--thumb`) code at a fixed address into a patch file,
+reading the bytes it replaces from the firmware. It needs
+`pip install keystone-engine`; the other commands need only Python.
 
 It also reads the Leica X Vario's `.upd` (model `SG6H1`, one section),
 which comes from the same platform.

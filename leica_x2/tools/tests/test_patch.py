@@ -51,6 +51,30 @@ class CliTest(unittest.TestCase):
             self.assertEqual(upd.parse((tmp / "out.upd").read_bytes())[1].body[0], 9)
             self.assertEqual(main(["info", str(tmp / "out.upd")]), 0)
 
+    def test_applies_several_files_together(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "in.upd").write_bytes(SAMPLE)
+            for name, off, old in (("a.json", "0x10", "10"), ("b.json", "0x20", "20")):
+                (tmp / name).write_text(json.dumps({"firmware": "X2-1.100", "patches": [
+                    {"section": "main", "offset": off, "old": old, "new": "ee", "why": name}]}))
+            self.assertEqual(main(["patch", *(str(tmp / f) for f in ("in.upd", "a.json", "b.json", "out.upd"))]), 0)
+            body = upd.parse((tmp / "out.upd").read_bytes())[0].body
+            self.assertEqual((body[0x10], body[0x20]), (0xEE, 0xEE))
+
+    def test_refuses_two_files_changing_the_same_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "in.upd").write_bytes(SAMPLE)
+            (tmp / "a.json").write_text(json.dumps({"firmware": "X2-1.100", "patches": [
+                {"section": "main", "offset": "0x10", "old": "10 11", "new": "ee ee", "why": "a"}]}))
+            (tmp / "b.json").write_text(json.dumps({"firmware": "X2-1.100", "patches": [
+                {"section": "main", "offset": "0x11", "old": "11", "new": "dd", "why": "b"}]}))
+            with self.assertRaisesRegex(upd.UpdError, "a.json and b.json both change main 0x11"):
+                patch.merge([patch.load(tmp / "a.json"), patch.load(tmp / "b.json")])
+            self.assertEqual(main(["patch", *(str(tmp / f) for f in ("in.upd", "a.json", "b.json", "out.upd"))]), 1)
+            self.assertFalse((tmp / "out.upd").exists())
+
     def test_a_refused_patch_writes_no_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
