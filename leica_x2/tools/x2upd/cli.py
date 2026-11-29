@@ -1,0 +1,75 @@
+"""x2upd: read, check and rebuild Leica X2 firmware update files.
+
+    python3 -m x2upd info X2-1_100.upd
+    python3 -m x2upd unpack X2-1_100.upd out/
+    python3 -m x2upd pack out/ X2-1_100-custom.upd
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .upd import Section, UpdError, build, byte_sum, parse
+
+MANIFEST = "sections.json"
+
+
+def body_file(section: Section) -> str:
+    return (section.name or "main").lower() + ".bin"
+
+
+def cmd_info(args) -> int:
+    sections = parse(Path(args.upd).read_bytes())
+    bad = False
+    for s in sections:
+        problems = s.problems()
+        bad |= bool(problems)
+        print(f"{s.name or 'main':6} {len(s.body):>9} bytes  sum {byte_sum(s.body):>10}  "
+              f"{'BAD: ' + '; '.join(problems) if problems else 'ok'}")
+        print(f"       {s.header}")
+    return 1 if bad else 0
+
+
+def cmd_unpack(args) -> int:
+    sections = parse(Path(args.upd).read_bytes())
+    out = Path(args.dir)
+    out.mkdir(parents=True, exist_ok=True)
+    for s in sections:
+        (out / body_file(s)).write_bytes(s.body)
+    manifest = [{"name": s.name, "header": s.header, "file": body_file(s)} for s in sections]
+    (out / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n")
+    print(f"wrote {len(sections)} sections to {out}/")
+    return 0
+
+
+def cmd_pack(args) -> int:
+    src = Path(args.dir)
+    manifest = json.loads((src / MANIFEST).read_text())
+    sections = [Section(m["name"], m["header"], (src / m["file"]).read_bytes()) for m in manifest]
+    data = build(sections)
+    # Read it back the way the camera would, so a bad file never leaves here.
+    for s in parse(data):
+        if s.problems():
+            raise UpdError(f"rebuilt section {s.name or 'main'}: {'; '.join(s.problems())}")
+    Path(args.upd).write_bytes(data)
+    print(f"wrote {args.upd} ({len(data)} bytes)")
+    return 0
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="x2upd", description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(required=True)
+    s = sub.add_parser("info", help="list sections and check LENGTH and SUM")
+    s.add_argument("upd"); s.set_defaults(fn=cmd_info)
+    s = sub.add_parser("unpack", help="write each section's body and a manifest to a folder")
+    s.add_argument("upd"); s.add_argument("dir"); s.set_defaults(fn=cmd_unpack)
+    s = sub.add_parser("pack", help="build a .upd from an unpacked folder, fixing LENGTH and SUM")
+    s.add_argument("dir"); s.add_argument("upd"); s.set_defaults(fn=cmd_pack)
+    args = p.parse_args(argv)
+    try:
+        return args.fn(args)
+    except (UpdError, OSError) as e:
+        print(f"x2upd: {e}", file=sys.stderr)
+        return 1
