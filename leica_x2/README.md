@@ -6,6 +6,7 @@ checks and rebuilds it. **Nothing has been flashed to a camera yet.**
 
 | Path | What |
 |---|---|
+| `FEATURES.md` | modern features the X2 lacks, ranked, with what the firmware already has to build on |
 | `IMPROVEMENTS.md` | what's verified, what's ready to try and what's next, for DNG and focus |
 | `patches/` | ready-to-try patch files for `x2upd patch`, untested on a camera |
 | `notes/` | what the code does: `autofocus.md`, `image.md` (DNG too), `speed.md` (hardware too), `x-vario.md` (the X Vario compared), `dng-sample.md` (a real DNG, measured), `raw-nr.md`, `autofocus-sequence.md`, `saving.md`, `code-space.md` |
