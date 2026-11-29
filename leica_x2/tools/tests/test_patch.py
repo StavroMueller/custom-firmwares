@@ -75,6 +75,13 @@ class CliTest(unittest.TestCase):
             self.assertEqual(main(["patch", *(str(tmp / f) for f in ("in.upd", "a.json", "b.json", "out.upd"))]), 1)
             self.assertFalse((tmp / "out.upd").exists())
 
+    def test_refuses_two_files_changing_the_same_offset(self):
+        same = {"section": "main", "offset": "0x10", "old": "10", "new": "ee", "why": "x"}
+        a = patch.load_dict({"firmware": "X2-1.100", "patches": [dict(same, file="a.json")]})
+        b = patch.load_dict({"firmware": "X2-1.100", "patches": [dict(same, file="b.json")]})
+        with self.assertRaisesRegex(upd.UpdError, "a.json and b.json both change main 0x10"):
+            patch.merge([a, b])
+
     def test_a_refused_patch_writes_no_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

@@ -1,0 +1,61 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {
+      "section": "main",
+      "offset": "0x1805a8",
+      "old": "020051e1",
+      "new": "011c51e2",
+      "why": "develop path (0x18040C, runs after the ISP runner 0x18B2B8): SIG1 WB offsets = black x 4 - 256, so black lands at 64 (12-bit)"
+    },
+    {
+      "section": "main",
+      "offset": "0x1805ac",
+      "old": "0210a081",
+      "new": "0010a043",
+      "why": "develop path: floor at 0 if black < 64 (factory mode 0x1A6D38 sets black 0)"
+    },
+    {
+      "section": "main",
+      "offset": "0x1a37ec",
+      "old": "c82fa0e3",
+      "new": "222ea0e3",
+      "why": "WB-offset hook 0x1A37E8, initial value at 0x1a37ec: 800 -> 544 (800 - 4 x 64); covers mode-1 stills when the 0x1805xx path is skipped"
+    },
+    {
+      "section": "main",
+      "offset": "0x1a37f4",
+      "old": "c82fa0e3",
+      "new": "222ea0e3",
+      "why": "WB-offset hook 0x1A37E8, initial value at 0x1a37f4: 800 -> 544 (800 - 4 x 64); covers mode-1 stills when the 0x1805xx path is skipped"
+    },
+    {
+      "section": "main",
+      "offset": "0x1a37fc",
+      "old": "c82fa0e3",
+      "new": "222ea0e3",
+      "why": "WB-offset hook 0x1A37E8, initial value at 0x1a37fc: 800 -> 544 (800 - 4 x 64); covers mode-1 stills when the 0x1805xx path is skipped"
+    },
+    {
+      "section": "main",
+      "offset": "0x1a3804",
+      "old": "c82fa0e3",
+      "new": "222ea0e3",
+      "why": "WB-offset hook 0x1A37E8, initial value at 0x1a3804: 800 -> 544 (800 - 4 x 64); covers mode-1 stills when the 0x1805xx path is skipped"
+    },
+    {
+      "section": "main",
+      "offset": "0x24033c",
+      "old": "7d2f82e2",
+      "new": "762f82e2",
+      "why": "raw SubIFD: register the BayerGreenSplit wrapper (0x243854) in BlackLevel's slot (+0x1d8, entry 0x75) instead of +0x1f4 (as patches/04)"
+    },
+    {
+      "section": "main",
+      "offset": "0x238760",
+      "old": "0030a0e3083090e50000a0e3000083e51eff2fe1",
+      "new": "083090e54000a0e30110a0e3030083e81eff2fe1",
+      "why": "that wrapper's handler writes BlackLevel = RATIONAL 64/1 (patches/04 wrote 0/1)"
+    }
+  ]
+}

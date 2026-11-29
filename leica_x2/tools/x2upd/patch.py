@@ -30,7 +30,8 @@ def merge(specs: list[dict]) -> dict:
     if len(firmware) != 1:
         raise UpdError(f"patch files are for different firmware: {', '.join(sorted(firmware))}")
     patches = [p for s in specs for p in s["patches"]]
-    spans = sorted((p["section"].lower(), p["offset"], p["offset"] + len(p["old"]), p) for p in patches)
+    spans = sorted(((p["section"].lower(), p["offset"], p["offset"] + len(p["old"]), p) for p in patches),
+                   key=lambda span: span[:3])
     for (sec_a, _, end_a, a), (sec_b, start_b, _, b) in zip(spans, spans[1:]):
         if sec_a == sec_b and start_b < end_a:
             raise UpdError(f"{a.get('file', '?')} and {b.get('file', '?')} both change "

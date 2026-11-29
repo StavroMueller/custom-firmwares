@@ -106,3 +106,96 @@ JPEG included, unless the DNG has its own pass.
   - `dngcheck` on a lens-cap ISO 12500 DNG shows which path feeds the DNG:
     the pile-up at 0 moves to about 64, or it doesn't.
 
+## Follow-up: Black pedestal, follow-up (X2 1.1)
+
+CONFIRMED = instructions or data read at the cited address. UNVERIFIED = inferred.
+
+## The DNG is the output of an ISP raw pass inside the DNG save (CONFIRMED path)
+
+- DNG save routine 0x2DEE58 (callers 0x2DF534 and 0x336000). At 0x2DF028, when
+  [0x5FE00698+6] == 6:
+  - It builds job 0x5FE0087C: [+0] src = [0x5FE0081C+4]>>2, [+4] = [0x5FE0081C+8]>>2,
+    [+8] dst = src when [0x5FDAEDE4+0x9C] == 3, else [0x5FE0081C+0x28]>>2
+    (0x2DF044–0x2DF0E4); flags +0x40..+0x45 = 0,1,0,1,1,0.
+  - It runs the NR pass loop 0x2EB1CC(job) at 0x2DF168.
+  - It runs the memory-to-memory ISP pass 0x10BA4C(job) at 0x2DF170
+    (→ 0x4A830, once or twice).
+- The develop-side NR calls skip RAW shots: 0x2E66F0 and 0x2E01A4 test shot type
+  [0x5FDAEDE4+4] == 6 (RAW, set at 0x3111A4) and branch past 0x2EB1CC. So for
+  DNG shots, the raw NR passes run only inside the DNG save, on this job.
+- UNVERIFIED: that the job's destination is the buffer the DNG header is placed in
+  front of. The DNG raw is [0x5FE1465C+0x20]+0x40000000 (0x33816C → 0x1145C4); the
+  two maps (0x5FE1465C, 0x5FE0081C) are filled by copy routines (0x336D38…,
+  0x2DFEB4/0x2DF278) that I didn't trace.
+
+## Both candidate subtractors write the same registers (CONFIRMED)
+
+- Hook 0x1A37E8 (ISP runner): four 800s (0x1A37EC–0x1A3808); modes 0 and 3 write
+  800 again (0x1A3824–0x1A3840); mode 1 with +0x80 == 1 (dark frame) writes 0.
+- Develop path 0x18040C: 0x180584 runs the ISP runner 0x18B2B8(1) (hook → 800),
+  then, if +0x80 == 0, 0x180598 → 0xC6648 (reads 0xF00F0228 = 200) × 4 → 0x1805C4
+  bl 0xBD424. That writes the same SIG1 WB offset registers, and it runs last.
+- 0xBD424 masks four values to 15 bits and writes the offset registers only.
+- So for normal stills, "A or B" isn't a real choice. A alone covers the case
+  where 0x1805xx runs last. B alone is overwritten by the 800 from 0x1805C4.
+  Both together (as in patches/05) cover every mode-1 path except the dark frame.
+
+## Evidence that the DNG went through a scaling stage (CONFIRMED data, meaning UNVERIFIED)
+
+- L4630140.DNG (ISO 12500): a pile at 4095 (R 62,037, G1 272,985, B 85,415) and
+  a period-3 comb in the counts near 3880–3900 (R: 7/5/6/3 at 3884/3887/3890/3893
+  against 24–84 elsewhere).
+- Subtracting 200 alone would top out near 3895, so a gain stage runs after
+  quantisation. If it runs after the WB offset, the pedestal lands at 64·g, not
+  64: BlackLevel must then equal the measured black.
+
+## The FE output offset 0xF00F0044 (-200)
+
+- Driver 0xC0AB0: enable from param [+0], offset [+4] (+0xF38 from hook 0x1A42A0).
+- Params come from builder 0x18E574, which copies 8 bytes FROM RAM 0x5FDE94D4.
+  Its only literal is 0x18EBDC. No writer found: UNVERIFIED.
+- If it were on, the develop path's 800 would crush JPEG blacks by 200. That
+  argues it's off.
+
+## Not covered
+
+- Long exposures with a dark frame: 0x10B2BC subtracts in software and clamps at
+  0, and the hook writes 0 offsets (+0x80 == 1). No pedestal survives that path
+  without changing 0x10B2BC.
+- JPEGs: the WB offsets are shared, so JPEG blacks lift by 64/4095 (about 1.6%,
+  before the tone curve). A DNG-only pedestal would need the 0x10BA4C job to use
+  its own offsets: not found.
+
+## Patches (patches_black2/)
+
+- `black-pedestal-64.json` (recommended): the develop path, the four hook values,
+  and BlackLevel = 64 through 04's handler. It supersedes 04 and 05; it overlaps
+  them, so use it instead.
+- `-A-develop-only` and `-B-hook-only`, as asked. B alone shouldn't move black on
+  normal stills (overwritten by 0x1805C4).
+- All three stack with 00–03 and 06–11, and the result passes `x2upd info`.
+
+## Camera test
+
+Flash 05 (test), shoot a lens-cap ISO 12500 DNG, run dngcheck:
+- If black sits at about 64 with no pile at 0: ship black-pedestal-64.
+- If it sits at 64·g: change `mov r0,#64` at 0x238760 to the measured value.
+- If the pile at 0 remains: the DNG doesn't pass the SIG1 offsets, and none of
+  these apply.
+
+### Checked by hand
+
+- **The order of writes.** At `0x180584` the ISP runner `0x18B2B8` runs
+  first (the hook's 800s). Then `0x180598` → `0xC6648` (reads `0xF00F0228`)
+  → ×4 → `0xBD424` writes the same offsets last. So the develop path
+  decides black for normal stills.
+- **The pedestal patch decodes as intended:**
+  - `subs r1,r1,#0x100` / `movmi r1,#0` at `0x1805A8`;
+  - four `mov r2,#0x220` in the hook;
+  - the slot move at `0x24033C`;
+  - the handler at `0x238760` writing 64/1.
+- **The real DNG's histogram.** No empty codes from 300 to 4094 in any
+  plane, but the counts ripple and the values reach 4094. That fits a mild
+  stretch (about 4095/3895 ≈ 1.05) after black is subtracted. So a 64
+  pedestal may read about 67: set the tag from the lens-cap measurement.
+

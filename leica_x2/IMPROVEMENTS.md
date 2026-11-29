@@ -23,6 +23,7 @@ refuses two that change the same bytes.
 | `03-alt-raw-nr-coarse-only` | instead of `03`: the top tier runs only the 8 px pass, as the 5109+ tier does | pass list `0x842` → `0x8` at `0x18DCDC`: CONFIRMED | pixel-level noise kept, coarse blotches still smoothed |
 | `04-dng-blacklevel-tag` | the DNG gains a `BlackLevel` tag (0 for now; BayerGreenSplit, always the default 0, is dropped) | catalogue entry and slot mapping checked by hand (`notes/black-level.md`); that the tag loop passes each handler its own entry is UNVERIFIED | none to images; worst case the tag is missing or odd, which `dngcheck` shows |
 | `05-test-black-pedestal` | **test build only**: subtract 64 less black on both candidate paths, to find which one feeds the DNG | black is held at 200 by the front end (`0xF00F0228`) and subtracted ×4 in the develop pass (`0x180598`) or the WB-offset hook (`0x1A37E8`): CONFIRMED. Which feeds the DNG: the unknown this build measures | JPEG blacks lift by 64/4095 while it's installed |
+| `12-black-pedestal` | **the black fix**: black is kept at a pedestal of 64 instead of clipped at 0, and BlackLevel says so. Replaces `04` and `05` (the patcher refuses to mix them) | the develop path writes the channel offsets last (`0x180598` → `0xBD424`), so its `subs`/`movmi` at `0x1805A8` decides normal stills; the hook's 800s → 544 cover the earlier writer; BlackLevel 64 via the `04` slot (`notes/black-level.md`). Use only after the `05` test shows black moved: if it reads e.g. 67, change `mov r0,#64` at `0x238760` to match | JPEG blacks lift 1.6% before the tone curve; long-exposure dark-frame shots still clip at 0 (software clamp `0x10B2BC`) |
 | `06-autoiso-raise-iso-at-1-60` | auto ISO starts raising ISO at 1/60 instead of 1/30 (1/(2f) on the lens-driven branch) | the handheld limit is 10⁶ / (x / 10) µs with x = 300 (`0x13482C`); `#10` → `#5` at `0x134868`: CONFIRMED (`notes/auto-iso.md`). It's also the P-mode flash floor; 12 other uses not traced | flash shots in P use 1/60 |
 | `07-autoiso-max-12500` | Max ISO choices become 800/1600/3200/6400/12500, and auto ISO can reach 12500 | ids (`0x46E750`), labels (manual-ISO strings #17–21) and plan caps (`0x42297C`…) read and checked | a stored max of 400 shows as 800 until re-picked |
 | `11-autoiso-slowest-1-60` | the auto ISO "Slowest Speed" choices become **1/60**, 1/30, 1/8 (1/15 dropped). At 1/60 the shutter never goes slower than 1/60 in auto ISO | floor times at `0x46E424`/`0x46E42C`; labels #25/#26 rewritten in all 10 languages within their slots (only the Slowest Speed items use them). The floor caps the longest exposure at `0x1273CC` (`movle r4,r6`); that the camera then underexposes, not slows, is LIKELY. Use with `06` | in a very dark scene at max ISO, pictures come out dark instead of blurred |
@@ -170,8 +171,10 @@ of never-called functions in small pieces. See `notes/code-space.md`.
 2. Shoot the tests in `notes/dng-sample.md` on the stock firmware.
 3. Add `03-raw-nr-off`, repeat the ISO 12500 shot, and run `dngcheck`.
 4. Add `01` and `02`; measure AF with a phone's slow-motion video.
-5. `04` + `05` (test): a lens-cap DNG at ISO 12500 through `dngcheck`.
-   If black moved to about 64, the real pedestal build follows.
+5. `05` (test): a lens-cap DNG at ISO 12500 through `dngcheck`. If black
+   moved to about 64 (or 67), switch to `12-black-pedestal` with its tag set
+   to the measured value. If the pile at 0 stays, the DNG skips these
+   offsets and `12` doesn't apply.
 6. `06` + `07` + `11`: in P with auto ISO and Slowest Speed 1/60, dim the
    light and read shutter and ISO from EXIF. ISO should start rising at
    1/60 and reach 12500, and the shutter should never go slower than 1/60.
