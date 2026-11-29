@@ -25,6 +25,7 @@ refuses two that change the same bytes.
 | `05-test-black-pedestal` | **test build only**: subtract 64 less black on both candidate paths, to find which one feeds the DNG | black is held at 200 by the front end (`0xF00F0228`) and subtracted ×4 in the develop pass (`0x180598`) or the WB-offset hook (`0x1A37E8`): CONFIRMED. Which feeds the DNG: the unknown this build measures | JPEG blacks lift by 64/4095 while it's installed |
 | `06-autoiso-raise-iso-at-1-60` | auto ISO starts raising ISO at 1/60 instead of 1/30 (1/(2f) on the lens-driven branch) | the handheld limit is 10⁶ / (x / 10) µs with x = 300 (`0x13482C`); `#10` → `#5` at `0x134868`: CONFIRMED (`notes/auto-iso.md`). It's also the P-mode flash floor; 12 other uses not traced | flash shots in P use 1/60 |
 | `07-autoiso-max-12500` | Max ISO choices become 800/1600/3200/6400/12500, and auto ISO can reach 12500 | ids (`0x46E750`), labels (manual-ISO strings #17–21) and plan caps (`0x42297C`…) read and checked | a stored max of 400 shows as 800 until re-picked |
+| `11-autoiso-slowest-1-60` | the auto ISO "Slowest Speed" choices become **1/60**, 1/30, 1/8 (1/15 dropped). At 1/60 the shutter never goes slower than 1/60 in auto ISO | floor times at `0x46E424`/`0x46E42C`; labels #25/#26 rewritten in all 10 languages within their slots (only the Slowest Speed items use them). The floor caps the longest exposure at `0x1273CC` (`movle r4,r6`); that the camera then underexposes, not slows, is LIKELY. Use with `06` | in a very dark scene at max ISO, pictures come out dark instead of blurred |
 | `08-menu-hide-jpeg-look` | menu 38 → 33 rows: hides Preset Film, Sharpening, Saturation, Contrast, Color space | decoded after patching: same order, each row keeps its own row code (`notes/menu.md`). Set those five as you want them first: they still shape the DNG's built-in preview | none to images |
 | `08-alt-menu-hide-jpeg-look-and-size` | as `08`, and hides Resolution too (32 rows) | as `08`; that Resolution never affects DNG is UNVERIFIED | as `08` |
 | `09-snap-focus-2.5m` | **full-press snap**: a one-motion full press fires at 2.5 m with no AF; a half-press still focuses | reclaims the factory register dump (gate `0x941B4` returns 0), adds 72 bytes at `0x91EF0`, hooks the AF decision at `0x141BC0`. It copies Leica's own move at `0x161740`, and the "full press" bit is read the way Leica's S2 sequence reads it (`notes/snap-focus.md`) | if the fast-press window is short, some quick presses still focus normally; no hardware risk |
@@ -171,8 +172,9 @@ of never-called functions in small pieces. See `notes/code-space.md`.
 4. Add `01` and `02`; measure AF with a phone's slow-motion video.
 5. `04` + `05` (test): a lens-cap DNG at ISO 12500 through `dngcheck`.
    If black moved to about 64, the real pedestal build follows.
-6. `06` + `07`: in P with auto ISO, dim the light and read shutter and ISO
-   from EXIF. ISO should start rising at 1/60 and reach 12500.
+6. `06` + `07` + `11`: in P with auto ISO and Slowest Speed 1/60, dim the
+   light and read shutter and ISO from EXIF. ISO should start rising at
+   1/60 and reach 12500, and the shutter should never go slower than 1/60.
 7. `10`: choose "DNG", shoot, and check that only `.DNG` files land on the
    card, that Play shows them, and that delete works.
 8. `08` (set the five hidden items first), then `09`. Check that a one-motion

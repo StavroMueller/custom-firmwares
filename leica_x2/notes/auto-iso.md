@@ -122,3 +122,28 @@ EXIF (exiftool) at several light levels.
   … (8, 3200, 3577), (25, 5000, 5322), (9, 6400, 6641), (30, 12500, 13282).
 - The type-3 plan caps at `0x42297C`, `0x42299C` and `0x4229BC` are 6641.
 - The new labels #17–21 are the manual ISO strings "800"…"12500".
+
+## Slowest Speed 1/60 (`patches/11`), checked by hand
+
+- **The segments are dispatched by kind** (`0x12BB20`–`0x12BB7C`, field &
+  `0xE0000000`): `0x20000000` → `0x126F94`, `0x40000000` → `0x126FAC`
+  (the floor), `0x80000000` → raise ISO.
+- **`06` really reaches auto ISO.** `0x126F94` calls the evaluator
+  `0x12C954`; the literal 33333 it passes is dead, because `r1` is
+  overwritten at `0x12C964`. The evaluator calls `0x126F14` → `0x13482C`
+  (the handheld limit) at `0x12CCF4`, after walking the plan table
+  `0x422938`. So `06`'s change to `0x13482C` reaches the handheld segment.
+- **The floor caps the exposure.** At `0x1273CC` the floor from `0x126FAC`
+  becomes the longest allowed exposure (`cmp r6,r4; movle r4,r6`). Holding
+  the floor and underexposing past it is LIKELY; a dark-room test settles it.
+- **Only these items use the labels.** The Slowest Speed page
+  (`0x47DD78`) has 3 items, `0x4C`/`0x4D`/`0x4E`, with labels #25/#26/#27.
+  No other item record uses #25 or #26.
+- **The tables in every language.** The string tables are at JPN
+  `0x16400`, ENG `0x1FC00`, FRA `0x29400`, DEU `0x32E00`, ESP `0x3C800`,
+  CHS `0x4EE00`, CHT `0x62400`, KOR `0x73200`, ITA `0x7CE00` and RUS
+  `0x87400`. Each starts with 1468 = 367 × 4. CHS, CHT, KOR and RUS are
+  UTF-16BE, with 12-byte slots for these labels.
+- **Choosing 1/60, 1/30, 1/8.** "1/8"'s slot is 4 bytes (ASCII) or 8
+  (UTF-16), too small for "1/15", so 1/15 is the choice dropped.
+
