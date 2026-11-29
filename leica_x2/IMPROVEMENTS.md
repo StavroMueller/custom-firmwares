@@ -2,18 +2,25 @@
 
 Firmware 1.1 (`DVR=X2-1.100`), Leica's last X2 release. Goal: better
 **DNG** files and focus; time after a shot doesn't matter. Evidence is in
-`notes/` (`image.md`, `autofocus.md`, `speed.md`, `x-vario.md`).
+`notes/`: `dng-sample.md` (a real DNG measured), `raw-nr.md`,
+`autofocus.md` and `autofocus-sequence.md`, `saving.md`, `code-space.md`,
+`image.md`, `speed.md`, `x-vario.md`.
 **CONFIRMED** = read in the code; **UNVERIFIED** = inferred, and never the
 basis of a patch. **Nothing here has run on a camera.**
 
 ## Ready to try
 
-Flash one at a time, canary first, so a problem has one cause.
+Flash one at a time, canary first, so a problem has one cause. Once one
+works, keep it in and add the next: `x2upd patch` takes several files and
+refuses two that change the same bytes.
 
 | Patch | Change | Evidence | Risk |
 |---|---|---|---|
 | `00-canary` | menu string #196 "Firmware Version" → "Firmware (Cajun)" | entry #196 of the English string table (NDATA `0x1FC00`, offsets from the table start) points at it, between #195 "Format" and #197 "User Profile": CONFIRMED. That the setup menu draws #196: UNVERIFIED | one string |
 | `01-af-shorter-waits` | the busy-waits before the final focus move and after a motor reversal: 10 ms → 3 ms and 5 ms | wait function `0xA57D0` spins on a microsecond clock (`0x3AE39C` → `0x3AE190`: seconds × 10⁶ + ticks ÷ (rate ÷ 10⁶)), so `10000` = 10 ms; call sites `0x14F640`, `0x14F658`, `0x1416D8`, `0x141730`, `0x14174C`, `0xCD380`, `0xCCC3C`: CONFIRMED | motor steps lost if the lens is still settling: focus off until the next power-on |
+| `02-af-final-drive-wait` | the wait before the final peak−3 move: 10 ms → 3 ms (up to 7 ms per focus) | `0x15D798` returns 10 ms minus the time since a frame-timed point (it reads the live-view rate, `0x16FA50`); both callers (`0x1416BC`, `0x141714`) pass that to the µs busy-wait: CONFIRMED. Why it is frame-aligned: UNVERIFIED | the final move's frame alignment shifts; no AF samples are taken during it |
+| `03-raw-nr-off` | DNGs keep the sensor's real noise: no raw-domain Bayer NR passes | `0x125DA8` `beq` → `b` skips filling the pass list when bit 0 of state `+0x314` is set (`0x125D98`–`0x125DA8`: CONFIRMED). Tiers (`0x18D7F4`): value ≥ 9961 → passes 2, 4 and 8 px (`0x842`), ≥ 5109 → 8 px, else none: CONFIRMED. That state `+0x150` is the menu ISO, and that the DNG is written after this pass: UNVERIFIED | JPEGs at the top ISO tiers lose this NR too (their YUV NR stays): one raw buffer serves both |
+| `03-alt-raw-nr-coarse-only` | instead of `03`: the top tier runs only the 8 px pass, as the 5109+ tier does | pass list `0x842` → `0x8` at `0x18DCDC`: CONFIRMED | pixel-level noise kept, coarse blotches still smoothed |
 
 ```sh
 cd tools
@@ -57,16 +64,17 @@ uncompressed are confirmed, but there are two real problems.
    is not traced yet; that is the next code to find.
 2. **The raw noise is smoothed over 1–2 pixels** (lag-1 correlation +0.11
    horizontally and +0.24 vertically, against −0.05 for pure noise; gone by
-   lag 3). That is likely noise reduction baked into the DNG, so with it off
-   you could do your own in a converter. Not yet ruled out: denim texture
-   in this one photo.
+   lag 3). **Found** (`notes/raw-nr.md`): at the top ISO tier the camera
+   runs the hardware Bayer NR block over the raw **in place**, in passes at
+   2, 4 and 8 px spacing (pass loop `0x2EB1CC`, same buffer in and out at
+   `0x2EB250`–`0x2EB26C`). Patch `03` turns that off. Still to prove on the
+   camera: that the DNG is written after the pass.
 3. Lesser: no `ForwardMatrix` or `BaselineExposure`. Better colour matrices
    would need a colour-target shot, not code.
 
-**No DNG patch is ready.** Next: the two test shots in
-`notes/dng-sample.md` (a defocused plain surface at ISO 100 and 12500, and
-a lens-cap frame), then find the black subtraction and the raw smoothing in
-the firmware.
+**Ready:** `03-raw-nr-off` (or `03-alt`). **In progress:** the black
+pedestal. Check both with `tools/dngcheck.py` on a defocused plain surface
+at ISO 12500, stock against patched: lag-1 correlation near −0.05 after `03`.
 
 **Not relevant to DNG:** JPEG quality, sharpening, and the YUV-stage noise
 reduction. Normal stills run in ISP mode 1 (`0x18D570`: mode 2 only when
@@ -80,26 +88,50 @@ could be tested without patching.
 
 ## Focus
 
-**How it works (CONFIRMED, `notes/autofocus.md`).** Contrast AF with the lens
-moving continuously while live-view frames are scored, each score tied to
-the lens position mid-exposure. A governor (`0x1565B4`) slows the scan at
-contrast-rise thresholds 0x40/0x20/0x10, reverses and doubles the step on
-falling contrast (`0x153CF4`), and ends with a backlash approach.
+**How it works (CONFIRMED, `notes/autofocus.md`, `notes/autofocus-sequence.md`).**
+- **Scanning.** Contrast AF with the lens moving continuously while
+  live-view frames are scored, each score tied to the lens position
+  mid-exposure. A coarse scan of 11-pulse steps, then a fine scan of 3-pulse
+  steps, from the 100 m position toward the near limit, at most 50 points.
+  In bright light each point takes one frame.
+- **Stopping and the peak.** It stops 1–2 points past the peak (contrast
+  more than ⅛ below the maximum, or 1/16 below it twice: `0x15C1E8`). It
+  then refines the peak between steps from its neighbours (`0x152794`), so
+  peak interpolation already exists.
+- **Final drive.** It always approaches from the scanning side, which is
+  right for backlash.
+- **Not rushed.** This is careful engineering; the slack is in fixed waits.
+- **Dead code.** The "wrong direction, reverse and double the step" path
+  (`0x153CF4`) never runs: its flag is set at `0x14BA04` and cleared two
+  instructions later at `0x14BA24`. Left alone, as that behaviour was never
+  tested.
 **Face detection exists** as an AF mode (with 1-point, 11-point, spot); its
 code isn't traced.
 
 | # | Idea | Where | Gain | Risk | Status |
 |---|---|---|---|---|---|
-| 1 | shorter settle waits | `patches/01` | 15–25 ms per AF | low | ready |
+| 1 | shorter settle waits | `patches/01`, `02` | about 25–30 ms per AF in all | low | ready |
 | 2 | faster focus motor ramp | `0x4C7F54`–`0x4C7F5C` (2000/1000/1000) | about 25% faster scans | **lost steps** | the values are CONFIRMED; that they are µs per pulse is UNVERIFIED |
 | 3 | tune the slow-down thresholds | `cmp` at `0x15663C`, `0x1566B0`, `0x1566D0` | speed vs overshoot | none to hardware | needs bench tests |
 
-## Speed
+## Saving
 
-Storage and I/O are already near their limit: SD at 48 MHz High-Speed with
-a 4-bit bus, no UHS-I in the hardware, caches on, debug output compiled out.
-The remaining ideas trade image quality for speed and are dropped. The
-user prefers quality.
+**Already well built: no patch** (`notes/saving.md`). Checked by hand:
+
+- **No 24 MB copy.** The DNG header is placed exactly `0x2D25E` = 184,926
+  bytes in front of the raw buffer (`0x114614`–`0x114624`), and the real
+  DNG's raw data starts at file offset 184,926. The file is written straight
+  from where the raw already sits.
+- **Capture and saving overlap.** They run in two tasks linked by
+  mailboxes 4 and 5, with two raw buffers used alternately.
+- **Large card writes.** Aligned to 16 KB and to the card's 4 MB erase
+  unit, issued as 16 MB multi-block writes (`0x170A0`), with Auto-CMD23.
+- **No fixed waits on the DNG path.** The 80 ms, 50 ms and 2 s waits found
+  are for flash or special modes only.
+
+The limit is the card and the 48 MHz bus. Measure it: film the card-busy
+light at 240 fps; 24.45 MB divided by its on-time is the card's real write
+speed. A faster card is the upgrade here.
 
 ## The X Vario
 
@@ -112,9 +144,18 @@ but **nothing carries over to X2 DNGs**:
 - Its high-ISO interpolation (anchors up to ISO 9951) feeds the YUV stage,
   so it reaches JPEGs only.
 
+## Room for new code
+
+About 5.4 KB in two blocks inside Leica's factory ISP register dump
+(`0x91EF0`–`0x929F0`, `0x92DCC`–`0x9382C`), once its gate `0x941B4` is
+made to return 0 (all 7 calls are behind it: CONFIRMED). Also about 6.5 KB
+of never-called functions in small pieces. See `notes/code-space.md`.
+`x2upd asm` assembles code at a chosen address into a checked patch.
+
 ## Order of work
 
 1. Flash `00-canary`.
-2. The two test shots in `notes/dng-sample.md`.
-3. `01-af-shorter-waits`; measure with a phone's slow-motion video.
-4. DNG metadata fixes, guided by what that file shows.
+2. Shoot the tests in `notes/dng-sample.md` on the stock firmware.
+3. Add `03-raw-nr-off`, repeat the ISO 12500 shot, and run `dngcheck`.
+4. Add `01` and `02`; measure AF with a phone's slow-motion video.
+5. The black pedestal, once it's ready.

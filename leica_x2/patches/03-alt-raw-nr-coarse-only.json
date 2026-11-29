@@ -1,0 +1,7 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {"section": "main", "offset": "0x18dcdc", "old": "42080000", "new": "08000000",
+     "why": "raw Bayer NR, middle ground: at the top ISO tier run only the 8-px pass (pass list 0x842 -> 0x8, as ISO 6400 already does), dropping the 2-px and 4-px passes that smooth pixel-level noise"}
+  ]
+}
