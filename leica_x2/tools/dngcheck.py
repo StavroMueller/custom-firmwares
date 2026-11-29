@@ -1,11 +1,18 @@
 """dngcheck: measure what the X2 firmware did to a DNG, before and after a patch.
 
     python3 dngcheck.py L4630140.DNG [more.DNG ...]
+    python3 dngcheck.py --noise-profile flat1.DNG [flat2.DNG ...]   # same ISO
 
 Reports the raw format and black/white tags, how many pixels sit clipped at
 0 and at the white level, and the lag-1 noise correlation in flat areas
 (about -0.05 for untouched noise; clearly positive means smoothing).
 Needs numpy. Method and first results: ../notes/dng-sample.md.
+
+--noise-profile fits the DNG NoiseProfile model, variance = S*x + O with x
+the signal from 0 (black) to 1 (white), per colour plane, from flat,
+defocused frames shot at one ISO. Several frames at different brightness
+widen the fit. Shoot them with raw NR off (patch 03): smoothed noise reads
+low.
 """
 
 import struct
@@ -101,8 +108,60 @@ def check(path: str) -> None:
         print(f"  {name}: lag-1 noise correlation h {h:+.3f} v {v:+.3f} over {n} flat px {flag}")
 
 
+def load(path: str) -> tuple[dict, np.ndarray, float, float]:
+    data = open(path, "rb").read()
+    t = read_ifds(data)
+    if t.get("bits") != 12 or t.get("compression") != 1:
+        raise SystemExit(f"{path}: only 12-bit uncompressed raw is measured")
+    black = t.get("black_level", 0)
+    black = float(black[0] if isinstance(black, list) else black)
+    return t, unpack12(data, t["data_offset"], t["width"], t["height"]).astype(float), black, float(t.get("white_level", 4095))
+
+
+def noise_profile(paths: list[str], block: int = 32) -> None:
+    """Fit variance = S*x + O per plane from block statistics of flat frames."""
+    planes = {"R": (0, 0), "G": (0, 1), "B": (1, 1)}
+    points = {name: [] for name in planes}
+    isos = set()
+    for path in paths:
+        t, raw, black, white = load(path)
+        isos.add(t.get("iso"))
+        for name, (y, x) in planes.items():
+            plane = raw[y::2, x::2]
+            # High-pass by subtracting a 5x5 mean: removes shading, keeps pixel
+            # noise. For independent noise, var(x - mean5) = var(x) * (1 - 1/25).
+            residual = (plane - box(plane, 5)) / np.sqrt(1 - 1 / 25)
+            level = box(plane, 5)
+            h, w = (s - s % block for s in plane.shape)
+            res = residual[:h, :w].reshape(h // block, block, w // block, block)
+            lev = level[:h, :w].reshape(h // block, block, w // block, block)
+            var, mean = res.var(axis=(1, 3)).ravel(), lev.mean(axis=(1, 3)).ravel()
+            spread = lev.std(axis=(1, 3)).ravel()
+            keep = (mean > black + 0.01 * (white - black)) & (mean < black + 0.8 * (white - black)) \
+                & (spread < np.percentile(spread, 50))       # flattest half of the blocks
+            scale = white - black
+            points[name] += list(zip((mean[keep] - black) / scale, var[keep] / scale ** 2))
+    print(f"NoiseProfile fit from {len(paths)} frame(s), ISO {sorted(i for i in isos if i)}")
+    pairs = []
+    for name in planes:
+        x, v = map(np.array, zip(*points[name])) if points[name] else (np.array([]), np.array([]))
+        if len(x) < 20 or np.ptp(x) < 0.02:
+            print(f"  {name}: not enough brightness range ({len(x)} blocks); add frames at other exposures")
+            continue
+        S, O = np.polyfit(x, v, 1)
+        pairs.append((S, O))
+        print(f"  {name}: S {S:.4e}  O {O:.4e}  over {len(x)} blocks, x {x.min():.3f}..{x.max():.3f}")
+    if len(pairs) == 3:
+        r, g, b = pairs
+        print("  DNG order R, G, G, B:", " ".join(f"{S:.4e} {O:.4e}" for S, O in (r, g, g, b)))
+
+
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
+    args = sys.argv[1:]
+    if not args:
         sys.exit(__doc__)
-    for p in sys.argv[1:]:
-        check(p)
+    if args[0] == "--noise-profile":
+        noise_profile(args[1:])
+    else:
+        for p in args:
+            check(p)
