@@ -1,0 +1,7 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {"section": "main", "offset": "0x134868", "old": "0a00a0e3", "new": "05 00 a0 e3",
+     "why": "AE handheld limit: 0x13482c returns 1e6 / (x / 10) us with x = 300 (or a lens-derived value); divisor 10 -> 5 halves it, 1/30 -> 1/60 s. Auto ISO's first program-line segment (0x12bb44 via 0x126f94 -> 0x12c954 -> 0x126f14) then raises ISO once the shutter reaches 1/60 instead of 1/30. Also used at 13 other sites, e.g. the P-mode flash shutter floor at 0x13431c"}
+  ]
+}

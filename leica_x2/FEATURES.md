@@ -27,13 +27,20 @@ change.
 
 | # | Feature | Why | What the X2 has to build on | Status |
 |---|---|---|---|---|
-| 1 | **Modern auto ISO** | The slowest speed choices are only 1/30, 1/15 and 1/8 (#25–27), and max ISO stops at 6400 (#29–33). Modern cameras offer 1/60–1/500 and an "Auto" (about 1/(2 × focal length), roughly 1/80 s here) so moving subjects and shaky hands stay sharp. | The menu and the AE code exist; may be table remaps | investigating |
-| 2 | **Full-press snap focus** | Ricoh GR style: a full press in one motion fires at a preset distance (e.g. 2.5 m) with no AF delay; a half-press still focuses. The classic street-shooting feature. | Distance↔position conversion (`af_cnv_dist2pos`), MF drive, MF Position Memory | investigating |
-| 3 | **A DNG-only menu** | Hide items that only change JPEGs (film presets, sharpening, saturation, contrast, colour space, JPEG sizes) so the menu is short. This frees menu slots and strings for the new features. | Data-driven menus (no string IDs in code) | investigating |
-| 4 | **Back-button focus** | Focus on a button, fire on the shutter: focus once, shoot many. | Depends on which buttons can be read in shooting mode | investigating |
+| 1 | **Modern auto ISO** | The slowest speed choices are only 1/30, 1/15 and 1/8 (#25–27), and max ISO stops at 6400 (#29–33). Modern cameras offer 1/60–1/500 and an "Auto" (about 1/(2 × focal length), roughly 1/80 s here) so moving subjects and shaky hands stay sharp. | The menu and the AE code exist | **ready**: `06` (ISO rises from 1/60, or 1/(2f)) and `07` (max ISO up to 12500). More slowest-speed choices need new menu options |
+| 2 | **Full-press snap focus** | Ricoh GR style: a full press in one motion fires at a preset distance (e.g. 2.5 m) with no AF delay; a half-press still focuses. The classic street-shooting feature. | Distance↔position conversion (`af_cnv_dist2pos`), MF drive, MF Position Memory | **ready**: `09`, fixed at 2.5 m. A menu-chosen distance needs a menu option |
+| 3 | **A DNG-only menu** | Hide items that only change JPEGs (film presets, sharpening, saturation, contrast, colour space, JPEG sizes) so the menu is short. This frees menu slots and strings for the new features. | Data-driven menus (no string IDs in code) | **ready**: `08` (33 rows) or `08-alt` (32) |
+| 4 | **Back-button focus** | Focus on a button, fire on the shutter: focus once, shoot many. | No AF-ON or Fn button; DELETE/FOCUS (key 0x4B) is the only candidate and its shooting-mode handler isn't found | design sketch (`notes/snap-focus.md`) |
 | 5 | **Owner and copyright in the files** | Common sense for any camera: the DNG tag catalogue already declares Artist (`notes/image.md`). | Tag slot exists, nothing fills it | later |
 | 6 | **Highlight warning in live view** | Zebras or blinkies before the shot, not just after. | The live histogram exists; an overlay would be new code | later, hard |
 | 7 | **Focus peaking** | Fuji added it to the X100 by firmware. It makes MF far easier. | The ISP has an edge generator (APGEN, `0xF0114500`); reusing it for an overlay is unproven | research only |
+
+## Found while mapping the menus
+
+- **A hidden DNG-only mode.** The Compression menu offers only JPEG or
+  DNG + JPEG. Yet "DNG" (#12) and "Compression: DNG" (#263) are in every
+  build's strings, unused. DNG-only would skip a full-size JPEG encode and
+  write on every shot. Being traced.
 
 ## Not worth it
 
