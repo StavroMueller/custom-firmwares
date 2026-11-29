@@ -46,8 +46,11 @@ sound; the slack is in fixed waits and conservative motor speed.
 | 3 | tune the slow-down thresholds | `cmp` at `0x15663C`, `0x1566B0`, `0x1566D0` | higher = faster, may overshoot; lower = more accurate | none to hardware | LIKELY |
 | 4 | finer re-scan after a reversal (no step doubling) | `0x153D3C` | more accurate in low contrast, slightly slower | low | LIKELY |
 
-Not found: the starting step size, the rule that declares the peak, and
-face detection or continuous AF (there are none).
+Not found: the starting step size and the rule that declares the peak.
+**Face detection exists**: it's one of the four AF modes (1-point, 11-point,
+spot, face detection; menu text in NDATA at `0x203A4`, "Face Detection").
+Per Leica's manual it focuses on the nearest face, else falls back to
+11-point. Its code isn't traced yet. No continuous AF was found.
 
 ## Image quality
 

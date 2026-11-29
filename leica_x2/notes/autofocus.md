@@ -91,7 +91,10 @@ immediates (0x480, 0x300).
 - The final "peak found" decision and its down-count. The `af_eval_down_cnt`
   strings belong to the factory AF-adjust routine, not shooting AF.
 - Lens focus range in pulses (af_lim_inf/near come from calibration data).
-- No sign of face detection or continuous AF. MF ASSIST exists as a menu
+- Face detection exists, though this search missed it: it's one of the four
+  AF modes (1-point, 11-point, spot, face detection), with menu text in
+  NDATA at `0x203A4` ("Face Detection"). Its code isn't traced yet. No
+  continuous AF was found. MF ASSIST exists as a menu
   (mfMFassistmenu); its magnification was not traced.
 - Step-out margin of the motor: unknown. Test ramp changes on a bench, and
   check with the factory "STEPOUT" test (cal_mode 9) before using them in
