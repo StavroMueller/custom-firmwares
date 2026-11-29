@@ -6,9 +6,9 @@ checks and rebuilds it. **Nothing has been flashed to a camera yet.**
 
 | Path | What |
 |---|---|
-| `IMPROVEMENTS.md` | what could be faster, focus better or look better, ranked by gain and risk |
+| `IMPROVEMENTS.md` | what's verified, what's ready to try and what's next, for DNG and focus |
 | `patches/` | ready-to-try patch files for `x2upd patch`, untested on a camera |
-| `notes/` | what the code does: `autofocus.md`, `image.md`, `speed.md` (hardware too) |
+| `notes/` | what the code does: `autofocus.md`, `image.md` (DNG too), `speed.md` (hardware too), `x-vario.md` (the X Vario compared) |
 | `tools/x2upd/` | reads, checks, patches and rebuilds `.upd` files |
 | `tools/tests/` | tests on a made-up `.upd` (`python3 -m unittest discover -s tests -t .` from `tools/`) |
 | `firmware/` | **gitignored.** Put Leica's `.upd` files here; they are Leica's copyright |

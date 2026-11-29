@@ -5,7 +5,13 @@ code/rodata (base 0). Initialised data is used through the DRAM alias at
 `0x50000000`: runtime `0x504Cxxxx` = main.bin offset `0x4Cxxxx`.
 To patch the `.upd`, add 0x60 (main header) to a main.bin offset.
 
-Confidence: CONFIRMED = read the instructions that use it; LIKELY = inferred.
+Confidence: CONFIRMED = read the instructions that use it; LIKELY or
+UNVERIFIED = inferred.
+
+**Read the follow-ups at the end first.** They correct this first pass:
+normal stills run in ISP mode 1, so the per-ISO "mode 2" tables in the
+section on noise reduction and sharpening don't apply to them; and the user
+shoots DNG only, which none of the YUV/JPEG tuning reaches.
 
 ## Camera state struct (CONFIRMED)
 
@@ -109,7 +115,7 @@ branch to our own code to override any block's params after the stock logic.
   LinearizationTable).
 - Whether RTDEFC/FPNR/dark shading are applied before the DNG tap: unknown.
 
-## Noise reduction and sharpening, still mode 2 (CONFIRMED)
+## Noise reduction and sharpening in ISP mode 2 (not used for normal stills; see follow-ups)
 
 All tiers key on `sens_acq` (ISO). **No tier exists above ~ISO 800**, so
 ISO 1600–12500 get the ISO-800 settings. This is firmware 1.1, Leica's
@@ -176,3 +182,187 @@ Quality-loop patches 1 and 6 are 4-byte changes; 2–5 are data-only.
 5. Meaning of each BLT_YUV / APKNEE field: compare against a Fujitsu
    Milbeaut-style ISP datasheet, or test shots.
 6. (Dropped: this file is already 1.1, so there is nothing newer to diff.)
+
+## Quality-first follow-up (partial; superseded by the DNG-only scope)
+
+### Q2: stills run in ISP mode 1, so the mode-2 per-ISO tables do NOT apply (CONFIRMED)
+
+- Mode selector `0x18d4f8`, still branch `0x18d570`:
+  `ldrb r0,[r8,#0x2c9]` (r8 = ctx 0x5FDA5238) / `cmp r0,#1` / `bne 0x18d588` /
+  `mov r1,#2` … `0x18d588 mov r1,#1`. Mode 2 only if `flag_mix_acq == 1`.
+- The only instruction that stores a non-constant to `+0x2C9` in normal code is
+  `0x18d394 strb r3,[r8,#0x2c9]` inside `0x18d36c`. `0x18d36c` has **no
+  callers**: no BL/B (any condition, full scan), no pointer (aligned or not)
+  to `0x18d36c`/`0x18d36d`, no ADD/SUB-PC (ADR). Dead code.
+- Other writers store 0: `0x1632f0 strb r1,[r8,#0x2c9]` after `mov r1,#0`,
+  and `0x18042c` (after `mov r1,#0`). `0x18242c` stores the return of
+  `0x182094`, which reads a value back from the debug text file (a card-side
+  debug override, not normal use).
+- The ISP runner `0x18b2b8` calls 66 of the 68 block dispatchers. Still
+  callers pass `r0=1`, e.g. `0x122ffc mov r0,#1; bl 0x18b2b8` and
+  `0x180584 mov r0,#1; bl 0x18b2b8`; `0x18040c` clears `+0x2C9` at
+  `0x18042c` first.
+- So the ISO-tiered still builders documented above (`0x18f330`, `0x18f6fc`,
+  `0x18fb7c`; mode index 2) are dead in normal shooting. Mode-1 builders
+  (table column 1, `blocks_m1.txt`) are mostly flat copies. ISO-dependent
+  ones in mode 1 (read `ldr …[r8,#0x150]`): `0x18e5a0` (PRE CORRECT_G),
+  `0x18e62c` (PRE APKNEE, 52 tables), `0x18efec` (GAM_GS GAMDEC),
+  `0x18e148` (BLT_YUV, 15 tables), `0x18e594` (SIG0 FPNR), `0x18e3bc`
+  (C_SAT_C). Not decoded. JPEG/YUV-only, so out of scope now.
+
+## DNG-only follow-up
+
+Standard used: CONFIRMED = I read the instructions or data cited;
+UNVERIFIED = inferred (strings, names, order, shape). No patch is proposed
+on UNVERIFIED grounds.
+
+### A. Bit depth and packing
+
+**Raw buffers in RAM are 12-bit packed, 8 pixels per 12 bytes (CONFIRMED).**
+- `0x10b2bc` (two-frame raw op) unpacks three words into eight 12-bit samples:
+  `0x10b42c lsr r8,sb,#0x14` / `0x10b434 lsl r8,sb,#0xc; lsr r8,r8,#0x14` /
+  `0x10b440 and r8,sb,#0xff; lsl sb,r8,#4; orr r8,sb,r0,lsr #28` … and
+  clamps each to 4095: `0x10b374 lsr sl,r2,#0x14; cmp sl,#0x1000;
+  movge sl,#0xf00; addge sl,sl,#0xff`. MSB-first packing, the same bit order
+  as DNG/TIFF 12-bit.
+- The buffer-dump helper `0x93d98` sizes RAW as w·h·3/2 when `[r5,#0x14]==0`
+  (TYPE RAW): `0x93db8 mul r1,r2,r1; add r1,r1,r1,lsl #1; … asr r1,r1,#1`.
+  YUV is w·h·2 (`0x93ddc mul; lsl r1,r1,#1`).
+
+**DNG strip values (values CONFIRMED; which tag each belongs to is
+UNVERIFIED).** These are leaf value callbacks in `0x238554–0x238688`. I
+found no table pointing at them (aligned, unaligned and ADR scans), so the
+callback→tag binding is inferred from the values and their order:
+- `0x238554: ldr r3,[r0,#8]; mov r0,#0xc; strh r0,[r3]`: 12 (BitsPerSample)
+- `0x238568: mov r0,#1; strh`: 1 (Compression = none)
+- `0x23857c: ldr r0,=0x8023; strh`: 32803 (Photometric = CFA)
+- `0x238590: ldr r0,=0x2d25e; str`: 184926 (StripOffsets)
+- `0x2385a8: mov r0,#1`: 1 (SamplesPerPixel)
+- `0x2385bc: ldr r0,=0xcc8`: 3272 (RowsPerStrip)
+- `0x2385d0: ldr ip,=0x17241c0` (pool 0x2388fc `c0 41 72 01`): 24,265,152 =
+  4944×3272×1.5 exactly (StripByteCounts of a 12-bit packed strip)
+- `0x23860c`: 2,2 (CFARepeatPatternDim); `0x23862c`: bytes 0,1,1,2 (CFAPattern RGGB)
+- `0x238664: mov r0,#1; strh` (unknown)
+- `0x238678: ldr r0,=0xfff` (pool 0x238900 `ff 0f 00 00`): 4095 (WhiteLevel)
+
+Conclusion: the DNG is **uncompressed 12-bit packed, white level 4095**.
+The arithmetic (24,265,152 = 4944·3272·1.5) is CONFIRMED; the tag binding
+is UNVERIFIED. The 256-entry LinearizationTable in the template is a slot in
+a generic tag superset (the same templates declare Artist, HostComputer,
+Predictor, ColorMap…). I found no handler that fills it, so **8-bit
+companding is not supported by anything I read**. A real DNG
+(`exiftool -BitsPerSample -LinearizationTable -StripByteCounts`) closes it.
+
+**14-bit / lossless path: none found.** Everything I read clamps at 4095,
+and the only raw size constant is the 12-bit one. The sensor's native ADC
+depth is unverified: strings mention CMOS LVDS/AFE, but I did not decode the
+readout setup (`0xF00F0000` CCD CRCT). A 14-bit mode would need sensor/AFE
+register changes, a new raw buffer layout, ISP input format, the dark-frame
+unpack code above and the DNG values. Not a patch; a project.
+
+### B. Raw-domain processing vs the DNG
+
+- **Long-exposure dark frame (CONFIRMED mechanism).** Still capture
+  `0x122d58`: `0x123008 ldr r0,[r8,#0x80]; cmp r0,#0; beq 0x123148`. When
+  non-zero it calls `0x1a54f8` → `0x1a5500`, which does two exposure
+  sequences (`0x1a555c bl 0x1a53d4` … `0x1a568c bl 0x1a53d4`), then
+  `0x1a56d8 ldr r1,[r8,#0x80]; cmp r1,#2; bne 0x1a5754`. For value 2 it gets
+  two buffers (`0x1a5718/0x1a5730 bl 0xa2814` with r0=0,1) and calls
+  `0x10b2bc`, which per pixel does `out = A − B` clamped ≥0, keeping A where
+  B ≥ 4095 (`0x10b49c cmp r8,sb(0xfff); bge; subs sl,r8,sl; bpl …; mov sl,#0`).
+  So setting 2 = software dark-frame subtraction on the packed raw.
+  - Who sets `+0x80`: copied from settings structs (`0x1243b8`, `0x124774`,
+    `0x124f74`, `0x1257ec`, `0x12b610`), forced to 0 only at `0x180438` in
+    the special path `0x18040c`. **The default and the rule (for example
+    shutter length) are not traced.** I can't say what the default is.
+  - **Is the subtracted buffer the one saved as DNG? Not traced.** Where
+    `0x10b2bc` writes its output and when the DNG write reads its source
+    buffer are both unread. Nothing proposed here touches `+0x80`,
+    `0x1a5500` or `0x10b2bc`.
+- **Hardware SIG0/SIG1 (Bayer NR `0xF01122C0`, FPNR, dark shading,
+  RTDEFC, WB, lens shading):** these blocks are configured by the ISP runner
+  `0x18b2b8`. That they run only inside raw→YUV (memory raw in, so not baked
+  into the stored raw) is **UNVERIFIED**: it rests on the dump labels
+  (`SIGPRO_RawToYuv 入力RAW`) and architecture, not on a traced buffer.
+- **Sensor front end** (`0xF00F0000` CCD CRCT, `0xF00F0E00` DEFC): probably
+  applied during readout, so in the DNG. UNVERIFIED.
+- **Software RawToRawBayerNR (2/4/8 decimation):** not located. The dump
+  helper `0x93d98` matches labels by a 4-character name in its argument
+  struct, and none of BY2I/BY2O/BY4O/BY8O appears as a literal or pool word.
+  `0x10dd3c` (4 dump calls) is **not** it: it ends in the JPEG encoder setup
+  (`bl 0x10ff9c`). `0x10ae14` (3 dump calls; calls `0x4b73c/0x4be00/0x4c6f0`)
+  might be RawToRawVmix (UNVERIFIED). **Whether any Bayer NR is baked into
+  DNGs is unknown.**
+- **YUV passes** (CENH-NR, SamboNR, SuperResolution): their own labels say
+  YUV output (処理後YUV), so they can't touch the raw. That rests on labels
+  (UNVERIFIED), but the YUV-only conclusion holds unless the labels lie.
+
+### C. DNG metadata (values CONFIRMED where cited)
+
+- DNGVersion: `0x236d44` stores bytes 1,3,0,0 (`0x236d4c mov r0,#1`,
+  `0x236d58 mov ip,#3`). DNGBackwardVersion `0x236d7c`: 1,1,0,0.
+- ColorMatrix1 copied from `0x46DF1C` (`0x236dd8 ldr r1,=0x46df1c; bl memcpy`),
+  9 SRATIONAL /10000: `10702 −3867 −44 / −4003 12850 4350 / −384 962 8216`.
+  ColorMatrix2 from `0x46DF64` (`0x236e0c`): `7158 −1911 −606 / −3603 10669
+  2530 / −659 1236 5530`. In the .upd at file offset +0x60.
+- CalibrationIlluminant: `0x236fa4 … mov r0,#0x11; strh` = 17 (Std A);
+  `0x236fb8 … mov r0,#0x15` = 21 (D65). The binding to tags 0xC65A/0xC65B
+  is UNVERIFIED (order and value).
+- AsShotNeutral-shaped handler `0x236e1c`: three rationals 256/[r1+0x4c],
+  512/[r1+0x50], 256/[r1+0x54] (from WB gains). UNVERIFIED binding.
+- Three handlers storing rational 1/1 (`0x236e80/0x236ea0/0x236ec0`):
+  probably BaselineExposure / BaselineNoise / BaselineSharpness or
+  AnalogBalance. UNVERIFIED.
+- LensInfo-shaped `0x236f1c`: 24/1, 24/1, 28/10, 28/10.
+- Templates have slots for ForwardMatrix1/2 (`0x4F3D64`, `0x4F3D74`) and
+  Camera/ProfileCalibrationSignature (`0x4F3CC4/0x4F3CD4`), and none for
+  OpcodeList1/2/3 (0xC740–0xC742). I found no handler filling ForwardMatrix
+  or BlackLevel/DefaultCrop/ActiveArea; whether they are emitted is
+  UNVERIFIED. Check a real file.
+- I did not find the BlackLevel value. If it is missing or wrong, that
+  matters more for converters than anything else here.
+
+### D. Dark-frame default
+
+Mechanism CONFIRMED (above). Default not traced. No proposal touches it.
+
+### Patch proposals
+
+Ready to write: **none.** Everything I read shows the DNG already carries the
+full 12-bit data uncompressed; there is no hidden 14-bit or lossless mode to
+switch on, and no raw-domain NR I could trace into the DNG to switch off.
+
+Needs one real DNG first (exiftool), then possibly small data patches:
+1. If BlackLevel is absent or 0 while the data has a pedestal: add or fix it
+   (needs the handler that is not yet found). Highest value.
+2. If converters show colour casts: ColorMatrix1/2 at `0x46DF1C`/`0x46DF64`
+   are plain data (72 bytes each), easy to replace with a better-fitted pair,
+   plus ForwardMatrix if its slot can be emitted. Needs a colour target shot,
+   not code.
+3. If the DNG shows smeared high-ISO detail: first find RawToRawBayerNR
+   (not located) and trace its output buffer to the DNG write. No patch until then.
+
+## Checked again by hand
+
+- `0x18d570` loads the state block `0x5FDA5238` and picks mode 2 only if
+  byte `+0x2C9` is 1 (CONFIRMED).
+- Every ARM `strb` to `+0x2C9` in main: `0x1632F0`, `0x18042C` (store 0),
+  `0x18D394` (in uncalled `0x18D36C`), `0x20A990` (a stack variable, not
+  the block), and **`0x18242C`, which the first pass missed**. That one is
+  in `0x182214`: `ldrb r3,[r8,#0x2c9]` / `ldr r0,="flag_mix_acq"` /
+  `bl 0x182094` / `strb`. `0x182094` → `0x181FEC` searches a text buffer
+  for the name, then `=` (`0x427A90`), then converts the number after it
+  (`0x3AA5A4`); if the name is missing or unparsable it returns the current
+  value. So `0x182214` applies `name=value` overrides (also `flag_flash`,
+  `shutter`, `r,g,g2,b=0x…` and more) from a text buffer (CONFIRMED).
+- It runs from `0x182AC4` (called at `0x17E604`) and `0x1836F4` (called
+  at `0x17F2D0`). At `0x17E604` the buffer is `0x5FDE6918` and it's applied
+  only when `0x13EF08` returns 1, which it does for mode numbers `0x22`,
+  `0x33`, … at `0x5FDA47A0+0xA2` (CONFIRMED). These look like factory or
+  test modes (UNVERIFIED). **Where the text comes from is not traced**: a
+  card file would allow testing parameters without patching, but that is
+  unproven.
+- Raw size constant `0x17241C0` at `0x2388FC` = 24,265,152 =
+  4944 × 3272 × 3/2, i.e. 12-bit packed; `0xFFF` at `0x238900`;
+  `mov r0,#0xc` / `strh` at `0x23855C` (CONFIRMED values; which DNG tag
+  each fills is UNVERIFIED).
