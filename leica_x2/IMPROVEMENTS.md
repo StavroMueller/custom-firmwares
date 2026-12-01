@@ -18,7 +18,8 @@ basis of a patch. **Nothing here has run on a camera.**
 - **A first canary blanked all menu text ("NO FONT").** Its English block
   checksum was stale; see `notes/flash-path.md`.
 - **The corrected canary**, with all NDATA checksums set by `x2upd`,
-  restored the text.
+  restored the text, and the menu shows "Firmware - Cajun": patched
+  firmware installs and runs.
 
 ## Before flashing anything that changes menu text
 
