@@ -289,3 +289,216 @@ appeared on any of them, and none was clipped:
   1/125 against 87–88 at 4 s. So a BlackLevel chosen by ISO alone is
   accurate to about ±5. The σ drop at 4–15 s (7 against 9–10) hints at a
   different readout for long exposures; unverified.
+
+## Per-ISO black: Per-ISO black: pedestal and BlackLevel tag (X2 1.1)
+
+CONFIRMED = instructions or data read at the cited address (main.bin offsets).
+UNVERIFIED = inferred, and not used to drive any byte in the patch.
+
+## Result
+
+- **Pedestal: constant 64, not per-ISO.** I can't prove that a per-ISO
+  pedestal would land on the right shot (see "Why not a per-ISO pedestal").
+  The develop-path and hook values are byte-for-byte those of `05`, which is
+  on the camera now and was measured.
+- **BlackLevel: per shot, from the shot's own EXIF ISO.** The handler at
+  `0x92200` picks the nearest stop and writes the black measured for that
+  stop at pedestal 64. Because P is constant, P and B can't disagree: B
+  depends only on the shot's ISO.
+- Files are in `patches_black3/`. They replace 04, 05 and 12 and stack on
+  00 + 10 + 03.
+
+## 1. The ISO source and its units (CONFIRMED)
+
+- The EXIF ISO handler `0x237730` writes tag `0x8827` (`0x237744`), SHORT
+  (`0x23774C`), count 1. Through `0x238254`, when `[0x5FDFBE18] == 0`, it
+  stores `[r1+8]` unscaled (`0x2382C4`–`0x2382CC`).
+- `r1` there is `[0x5FDFC560]`, the same pointer the BlackLevel wrapper
+  passes. `0x243854` loads `r1 = [0x5FDFC560]` and `r2 = [0x5FDFC564]` at
+  `0x2438AC`–`0x2438B8`, then calls the handler `0x238760` at `0x2438C0`.
+- So the handler reads the number written into the file's ISO tag (100 …
+  12500), from the struct the save is writing.
+- `[0x5FDFBE18]` is cleared and then set to 1 by `0x235EC4` for 13 of 28
+  image types (jump table at `0x235F10`; callers `0x331A34`, `0x331FB4`).
+  For those types EXIF ISO comes from another source, so the handler writes
+  0 there instead of guessing.
+- **Develop path and hook:** no shot ISO is read at `0x18040C` or
+  `0x1A37E8`. I found no ISO source there, which is one reason the pedestal
+  stays constant.
+
+## 2. Which black writer reaches the DNG, per route
+
+- **Normal, DNG-only and continuous.** The SIG1 offsets `0xF01134C0/C4`
+  are written by:
+  - the develop path, `0x1805C4 bl 0xBD424`, which runs last when
+    `+0x80 == 0`;
+  - the hook `0x1A37E8`;
+  - and saved, zeroed and restored by `0xC68B8` (`r0 == 0`: save to
+    `0x5FDBAAF8/AFC` and zero; otherwise restore; sole caller `0xA578C`).
+
+  Both writers carry P = 64 (`notes_black2.md`). DNG-only was measured on
+  the camera: the step-3 build is 00 + 10 + 03 + 05, black 77–86 per the
+  table. Continuous wasn't measured, but with a constant P every writer and
+  every ordering gives the same offset.
+- **Dark frame: when it can run (CONFIRMED chain).**
+  - Capture copies `[param+0x68]` into state `[0x5FDA5238+0x80]`
+    (`0x1257E0`–`0x1257EC`, from `0x122DC8`). `0x123008` branches on it to
+    the two-exposure sequence `0x1A5500`.
+  - The parameter is filled at `0x2DC690`–`0x2DC6B4`: `+0x68 = 0x2E04B4()`
+    if `0x2E0414(0) == 1`, else 0. `0x2E04B4` returns 1 only if
+    `0x2E0414(0) == 1` and `[0x5FDB7EAF] == 0`.
+  - **`0x2E0414` returns 0 unless byte `0x5FDB012C+0x16` (= `0x5FDB0142`)
+    is 1** (`0x2E0420`–`0x2E0428`). With argument 0 it then needs
+    `[0x5FE00308]` non-zero, or, when that byte is 0xFF, `0x125E68()`, a
+    capture-time comparison in `0x13EC18`.
+  - The enable byte has two writers (literal scan):
+    - `0x3113E4`–`0x311420`: 0, or 1 only when mode `[0x5FDAEDE4+0x99] == 9`
+      and `0x26D2C0()`, which needs `+0xA7 == 5` and `+0xA9` equal to 3
+      or 10;
+    - `0x2E7C58/78`: the factory debug "NRMODE FORCEON/FROCEOFF"
+      (`0x5FE13820`).
+  - The mode-dial table `0x47A700` yields modes 6, 4, 1, 2, 3, and the
+    P/A/S/M setters `0x2FD364` write `+0xA9 = 0x63`. Whether mode 9 with
+    those sub-modes is reachable through the other mode writers (`0x24D4B0`,
+    `0x258B98`, `0x2D1B20`, `0x315714`, `0x317580`, bulk load `0x312BB0`) is
+    **UNVERIFIED**.
+  - Your 15 s frame (black 75, no countdown) fits enable = 0.
+  - The address `0x5FDB0142` also appears in three data tables
+    (`0x471E1C`, `0x47D11C`, `0x4F1AC0`), possibly settings or debug lists
+    (UNVERIFIED).
+- **Decidable at tag time?** Only conservatively.
+  - The enable byte can be read at tag time.
+  - The per-shot result (`[0x5FDA5238+0x80]`) is global capture state.
+    Capture (task 14) overlaps saving (task 15) (`notes/saving.md` §1), so
+    at save time it may already belong to the next shot.
+  - **The handler therefore writes 0 whenever the enable byte is set.** A
+    dark-frame shot then gets the right tag: offsets zeroed by the hook when
+    `+0x80 == 1`, or software subtraction clamped at 0 when `+0x80 == 2`
+    (`0x10B2BC`).
+  - A short shot in that mode gets 0 too, which is today's behaviour:
+    lifted blacks, no data lost.
+
+## 3. Exposure-dependent code (coordinator item 2)
+
+- `0x1A6050` compares a clock-scaled value with 250000 (`0x1A6074`). It
+  sets byte `+0x75` of a 0xA8-byte by-value copy (built at
+  `0x122F2C`–`0x122F54` / `0x180504`–`0x18052C`), and calls `0xA3B94`,
+  which stores flag `0x5FDBA6CC`.
+  - The only reader of that flag is the getter `0xA3BA8`, which has no
+    callers and no pointer to it. The literal `0xA4888` is loaded only at
+    `0xA3B98` and `0xA3BAC`.
+  - No `ldr/ldrb` reads offset 0x74–0x77 in `0x1A4000`–`0x1A8000` apart from
+    an unrelated word at `[r6+0x74]`.
+  - **No effect found.**
+- `0x13EC18` (used only by the dark-frame decision) compares capture state
+  `[0x5FDA5238+0x74]` or `+0x148` with `0x134958(1, …)`. The 500000 it
+  loads at `0x13EC20` is overwritten at `0x13EC28` before use. It matters
+  only when the enable byte is set, and then the tag is 0.
+- **Nothing exposure-dependent reaches black that I could prove.** No
+  exposure correction is in the patch. The table is the 1/125 one.
+- **Known limit:** measured drift is up to +6 at ISO 3200 at 4 s (87–88
+  against a tag of 81), which lifts blacks slightly with no clipping. It is
+  −2 at ISO 400 at 15 s (75 against 77), which clips about 2 DN of noise.
+  Both are small next to σ (7–16).
+
+## 4. The code (assembled with `x2upd asm`, checked by disassembly)
+
+`black3-pedestal64-blacklevel-per-iso.json`:
+
+| Address | Change | Source |
+|---|---|---|
+| `0x1805A8/AC` | `subs r1,r1,#256` / `movmi r1,#0` | as 05 |
+| `0x1A37EC/F4/FC/804` | `mov r2,#544` | as 05 |
+| `0x24033C` | `add r2,r2,#0x1d8`: wrapper `0x243854` into BlackLevel's slot | as 04 |
+| `0x238760` | `b 0x92200` (one word; r0, r1 and lr pass through) | new |
+| `0x92200`–`0x922A3` | handler, 164 B (`blacklevel-per-iso.s`) | new |
+
+- **Handler.** It loads `r3 = [rec+8]` and sets black = 0.
+  - It keeps black = 0 and stores if `[0x5FDFBE18] != 0`, if the enable byte
+    `0x5FDB0142` is set, or if r1 is 0.
+  - Otherwise it takes ISO = `[r1+8]` and walks the limits 141, 282, 565,
+    1131, 2262, 4525, 8970, 0xFFFFFFFF (the sentinel ends the loop), as in
+    `tools/make_dngmeta.py`.
+  - Black per stop: 77, 77, 77, 77, 78, 81, 84, 84. These are the means of
+    R/G1/G2/B from L4630149–56, rounded. Integer /1, because some converters
+    truncate rationals.
+  - It ends with `stm r3,{r0,r1}` (RATIONAL black/1) and `bx lr`.
+  - It's a leaf: it touches only r0–r3 and ip. The wrapper ignores the
+    return (`0x2438C4 mov r3,#0`) and has already checked the storage and
+    count (`0x243894`–`0x2438A8`).
+- **Simulated** by stepping the assembled bytes (`tools/sim_bl.py`):
+  - ISO 50…12500, 25600 and 0xFFFFFFFF give the expected stop. The edges
+    2262/2263 give 78/81 and 4525/4526 give 81/84.
+  - The three gates give 0/1.
+- `gate-without-09.json`: `0x941B4` → `mov r0,#0; bx lr` and `0x91EEC` →
+  `bx lr`, the same bytes as 09 and 09b. Use it **only** if 09/09b isn't
+  flashed. x2upd refuses gate + 09 ("both change main 0x91eec"), and
+  refuses this file + 05.
+
+## 5. Safety
+
+- **Placement.** `0x92200`–`0x922A3` is inside block A of the
+  register-dump function (`notes/code-space.md`). Its only entry, `0x91EEC`,
+  is gated.
+  - Scan of all of main: no branch, literal load or (aligned or unaligned)
+    pointer from outside `0x91EEC`–`0x9382C` targets `0x92200`–`0x922FF`.
+  - It doesn't overlap 09 (`0x91EF0`–`0x91F37`), 09b (`0x92DCC`–`0x92F3B`)
+    or make_dngmeta (`0x93400`+).
+- **When it runs.** Only from `0x2438C0`, inside the raw-SubIFD BlackLevel
+  wrapper, during a DNG save. Nothing here is on the boot or update path.
+- **Faults.**
+  - Reads: two static RAM words the firmware itself reads, plus `[r1+8]`
+    only after `r1 != 0`.
+  - Write: 8 bytes to the tag storage the wrapper validated, as 04 and 12
+    do.
+  - The loop is bounded by the sentinel.
+- **Floor at 0.** Every table value is ≥ 0. The develop floor `movmi r1,#0`
+  is unchanged from 05 (measured).
+- **Builds.** All pass `x2upd info` (all three section sums ok):
+  - A: 00 + 10 + 03 + black3 + gate;
+  - B: … + 09b;
+  - C: … + 09.
+
+  A differs from the step-3 image on the camera only at `0x91EEC`,
+  `0x92200`–`0x922A3`, `0x941B4`, `0x238760` and `0x24033C`. NDATA is
+  identical.
+
+## Why not a per-ISO pedestal
+
+- The offsets are one global register pair.
+  - They are written by develop (`0x1805C4`), the hook (`0x1A37E8`), the
+    capture sequence (`0x1A6D38` → `0xC6634(0)`) and the save/restore
+    `0xC68B8`.
+  - The DNG pass `0x10BA4C` doesn't compute them per shot.
+- Capture of shot N+1 runs in task 14 (prio 11) while task 15 (prio 13)
+  saves shot N (`notes/saving.md`).
+- No ISO source was found at either writer.
+- No black was measured for P ≠ 64. A per-ISO P could land in the DNG of a
+  different shot whose ISO differs (auto ISO, bursts), and nothing proves it
+  can't. So it isn't built.
+
+**To fix the 9.3% clipped at 12500 (next step):** flash a constant larger
+P, e.g. 128 (develop `subs #512`, hook `mov #288`). Shoot the same
+8-ISO lens-cap series at 1/125, then fill the table. That costs about 0.03
+stop of highlight range at every ISO. At 12500 it puts black near 168 file DN,
+about 2.7σ, so roughly 0.4% clipped instead of 9.3% (estimate, Gaussian).
+
+### Checked by hand (main session)
+
+- **The handler gets the shot-info pointer.** The wrapper `0x243854`
+  loads `r1 = [0x5FDFC560]` and `r2 = [0x5FDFC564]`, then calls the
+  handler (`0x2438B4`–`0x2438C0`).
+- **The EXIF ISO uses the same value.** The entry (`0x237730`, tag
+  `0x8827`) is built from `r1 = [0x5FDFC560]` (`0x243EA4`–`0x243EB0`).
+  `0x238254` writes `[r1+8]` when `[0x5FDFBE18]` is 0 (`0x2382C4`), and
+  another source otherwise. The handler uses the same pointer, offset and
+  guard, so BlackLevel is chosen by the file's own EXIF ISO.
+- **The handler itself:** it defaults to 0, the limit table ends in
+  `0xFFFFFFFF` so the search always stops, and it stores RATIONAL B/1 into
+  the storage at `[r0+8]`, as patch 04 does.
+- **The black offset has several writers.** The routine `0xBD424` is
+  called from `0x1263D0` (capture), `0x1805C4` (develop) and `0x18B654`
+  (processor setup), and capture overlaps saving (`saving.md`). A
+  per-ISO pedestal can't be proven to land in the right shot, so the
+  pedestal stays constant.
+

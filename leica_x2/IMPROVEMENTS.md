@@ -29,6 +29,14 @@ basis of a patch. **Nothing here has run on a camera.**
   - Its noise correlation is −0.03 to −0.05 (untouched), as the raw-NR
     tiers predict for ISO 1600.
   - Its date read 2013-01-01, so the clock had reset; cause not verified.
+- **Step 3, `05` black test, works.** Clipping at 0 in an ISO 12500 dark
+  frame fell from 55.3% to 9.3%. Black was measured per ISO
+  (`notes/black-level.md`).
+- **A per-ISO pedestal can't be proven safe.** The offset has several
+  writers and capture overlaps saving. The pedestal stays constant, and
+  the BlackLevel tag is chosen per shot from the file's EXIF ISO
+  (`13-black-pedestal64-tag-per-iso`, with `gate.json`, unless 09 or 09b
+  is used).
 - **Step 2, `03-raw-nr-off` (on top of step 1), works:**
   - In matched-brightness comparisons of flat ISO 12500 shots, R and B
     raw noise is 1.2–1.5× (variance) what stock leaves, and G is

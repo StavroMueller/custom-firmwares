@@ -1,0 +1,19 @@
+{
+ "firmware": "X2-1.100",
+ "patches": [
+  {
+   "section": "main",
+   "offset": "0x941b4",
+   "old": "04 80 2d e5 f4 80 9f e5",
+   "new": "00 00 a0 e3 1e ff 2f e1",
+   "why": "reclaim the factory ISP register dump: its gate returns 0, so none of its 7 guarded callers runs it (notes/code-space.md)"
+  },
+  {
+   "section": "main",
+   "offset": "0x91eec",
+   "old": "04 e0 2d e5",
+   "new": "1e ff 2f e1",
+   "why": "reclaim the factory ISP register dump: a stray call returns at once"
+  }
+ ]
+}

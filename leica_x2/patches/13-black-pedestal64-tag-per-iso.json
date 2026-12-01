@@ -1,0 +1,68 @@
+{
+ "firmware": "X2-1.100",
+ "patches": [
+  {
+   "section": "main",
+   "offset": "0x1805a8",
+   "old": "020051e1",
+   "new": "011c51e2",
+   "why": "develop path (0x18040C, runs after the ISP runner 0x18B2B8): SIG1 WB offsets = black x 4 - 256, so black lands at 64 (12-bit)"
+  },
+  {
+   "section": "main",
+   "offset": "0x1805ac",
+   "old": "0210a081",
+   "new": "0010a043",
+   "why": "develop path: floor at 0 if black < 64 (factory mode 0x1A6D38 sets black 0)"
+  },
+  {
+   "section": "main",
+   "offset": "0x1a37ec",
+   "old": "c82fa0e3",
+   "new": "222ea0e3",
+   "why": "WB-offset hook 0x1A37E8, initial value at 0x1a37ec: 800 -> 544 (800 - 4 x 64); covers mode-1 stills when the 0x1805xx path is skipped"
+  },
+  {
+   "section": "main",
+   "offset": "0x1a37f4",
+   "old": "c82fa0e3",
+   "new": "222ea0e3",
+   "why": "WB-offset hook 0x1A37E8, initial value at 0x1a37f4: 800 -> 544 (800 - 4 x 64); covers mode-1 stills when the 0x1805xx path is skipped"
+  },
+  {
+   "section": "main",
+   "offset": "0x1a37fc",
+   "old": "c82fa0e3",
+   "new": "222ea0e3",
+   "why": "WB-offset hook 0x1A37E8, initial value at 0x1a37fc: 800 -> 544 (800 - 4 x 64); covers mode-1 stills when the 0x1805xx path is skipped"
+  },
+  {
+   "section": "main",
+   "offset": "0x1a3804",
+   "old": "c82fa0e3",
+   "new": "222ea0e3",
+   "why": "WB-offset hook 0x1A37E8, initial value at 0x1a3804: 800 -> 544 (800 - 4 x 64); covers mode-1 stills when the 0x1805xx path is skipped"
+  },
+  {
+   "section": "main",
+   "offset": "0x24033c",
+   "old": "7d2f82e2",
+   "new": "762f82e2",
+   "why": "raw SubIFD: register the BayerGreenSplit wrapper (0x243854) in BlackLevel's slot (+0x1d8, entry 0x75) instead of +0x1f4 (as patches/04)"
+  },
+  {
+   "section": "main",
+   "offset": "0x238760",
+   "old": "00 30 a0 e3",
+   "new": "a6 66 f9 ea",
+   "why": "BlackLevel handler of wrapper 0x243854 (registered at 0x24033c) branches to the per-ISO handler at 0x92200; r0/r1/lr pass through unchanged, the old 20-byte body is no longer reached"
+  },
+  {
+   "section": "main",
+   "offset": "0x92200",
+   "old": "0c 08 9f e5 f3 5a 0c eb 00 28 a0 e1 42 28 a0 e1 02 10 a0 e1 f8 07 9f e5 91 e1 01 eb 28 19 9f e5 28 09 9f e5 c2 06 00 eb 24 19 9f e5 e0 07 9f e5 e8 5a 0c eb 00 28 a0 e1 42 28 a0 e1 02 10 a0 e1 cc 07 9f e5 86 e1 01 eb 08 19 9f e5 04 09 9f e5 b7 06 00 eb 00 19 9f e5 b4 07 9f e5 dd 5a 0c eb 00 28 a0 e1 42 28 a0 e1 02 10 a0 e1 a0 07 9f e5 7b e1 01 eb e4 18 9f e5 e4 08 9f e5 ac 06 00 eb e0 18 9f e5 e0 08 9f e5 a9 06 00 eb dc 18 9f e5 7c 07 9f e5 cf 5a 0c eb 00 28 a0 e1 42 28 a0 e1 02 10 a0 e1",
+   "new": "08 30 90 e5 00 00 a0 e3 4c 20 9f e5 00 20 92 e5 00 00 52 e3 0d 00 00 1a 40 20 9f e5 00 20 d2 e5 00 00 52 e3 09 00 00 1a 00 00 51 e3 07 00 00 0a 08 10 91 e5 28 20 8f e2 44 c0 8f e2 04 00 92 e4 00 00 51 e1 04 c0 8c 82 fb ff ff 8a 00 00 9c e5 01 10 a0 e3 03 00 83 e8 1e ff 2f e1 18 be df 5f 42 01 db 5f 8d 00 00 00 1a 01 00 00 35 02 00 00 6b 04 00 00 d6 08 00 00 ad 11 00 00 0a 23 00 00 ff ff ff ff 4d 00 00 00 4d 00 00 00 4d 00 00 00 4d 00 00 00 4e 00 00 00 51 00 00 00 54 00 00 00 54 00 00 00",
+   "why": "per-ISO BlackLevel (blacklevel-per-iso.s): RATIONAL black/1 from the EXIF ISO [[0x5FDFC560]+8], nearest stop 100..12500 -> 77,77,77,77,78,81,84,84 (measured at pedestal 64); 0 if [0x5FDFBE18]!=0, dark-frame enable 0x5FDB0142 set, or no shot info. Needs the dump gate (09, 09b or gate-without-09.json)"
+  }
+ ]
+}
