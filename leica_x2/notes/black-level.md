@@ -240,3 +240,33 @@ on the step-3 test build.
   frames at each ISO on this build.
 - **While this test build is installed,** DNGs have black at about 84 but
   no tag saying so, so converters show slightly lifted blacks.
+
+## Black and dark noise per ISO (step-3 test build, `05`)
+
+`L4630149`–`L4630156`: lens cap on, 1/125 s, DNG, one frame per ISO.
+Black is the median of each CFA plane (unclipped wherever under half is
+at 0); σ is the 84th percentile minus the median.
+
+| ISO | Black R/G1/G2/B | σ | At 0 |
+|---|---|---|---|
+| 100 | 77/77/77/77 | 10 | 0% |
+| 200 | 77/77/77/77 | 10 | 0% |
+| 400 | 78/77/77/77 | 9–10 | 0% |
+| 800 | 78/77/77/77 | 10 | 0% |
+| 1600 | 78/78/78/78 | 12–13 | 0% |
+| 3200 | 82/81/81/81 | 12–16 | 0% |
+| 6400 | 85/84/83/84 | 30–31 | 0.6% |
+| 12500 | 86/84/83/84 | 63–64 | 9.3% |
+
+- **The gain after the subtraction depends on ISO:** about 1.20× at ISO
+  100–800 and about 1.31× at 6400–12500. A single BlackLevel would be off
+  by up to about 9 at high ISO, so the tag should be chosen per ISO, and
+  per colour from 3200 up.
+- **A pedestal of 64 (before the gain)** removes clipping up to ISO 3200,
+  leaves 0.6% at 6400 and 9.3% at 12500. Holding about 3.5σ at 12500 needs
+  black near 220.
+- **These σ values are the dark-noise floor** (the O term) of a noise
+  profile per ISO.
+- **Not measured:** dependence on exposure time and temperature. The
+  front-end clamp (`0xF00F0228`) is held at 200, so black should be stable,
+  but this is unverified.
