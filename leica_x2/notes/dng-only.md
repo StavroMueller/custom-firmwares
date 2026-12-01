@@ -144,3 +144,35 @@ correctly.
 - **Leica wrote this on purpose.** Mode 1 is handled in several separate
   places, so this is a finished mode with only its menu entry removed.
 
+
+## Checked before flashing (main session)
+
+- **All 66 readers of the raw-mode byte** (`0x5FDB012C+0x28`) were
+  classified:
+  - 55 compare it with a constant (`#1` 22 times, `#2` 27 times, `#0` 6
+    times), so none indexes anything.
+  - The rest:
+    - `0x2C7230` (remaining shots, shown from start-up) has an explicit
+      `cmp r1,#1` case.
+    - `0x24F484` looks it up in the Compression table, which includes 1
+      after this patch.
+    - `0x24FC00` compares.
+    - `0x2F80C0` never reads it.
+    - `0x308B6C` compares with `0x80000000`.
+    - The copies at `0x5FDADF70+9`, `0x5FDB2228+6` and the profile
+      struct are only written back (`0x234DF8`, `0x255D04`) or compared
+      (`0x25BA00`).
+- **Leica's own code uses mode 1.** At `0x21C9F4`–`0x21CA64`, in state
+  `[0x5FDB00C4]` = 5, it saves the raw mode, sets it to 1, takes 5 shots,
+  then restores it.
+- **The patched data is only in menu code.** The table at `0x46E4E0` is
+  referenced only at `0x24F89C`; the option items only from the menu
+  descriptors `0x47E600` and `0x47ED08`. Neither is on the start-up or
+  update path, so the INFO update still works as a way back.
+- **"DNG" (#12) uses only characters already displayed** by #10/#11 in
+  all 10 languages.
+- **Step-1 file** (canary + this patch): exactly 2 bytes differ from the
+  canary running on the camera, and the main SUM is unchanged (−1 and +1).
+  All NDATA checks pass.
+- **Not checked:** whether playback shows a DNG with no JPEG twin; checked
+  on the camera instead.
