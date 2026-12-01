@@ -33,6 +33,9 @@ def cmd_info(args) -> int:
             if computed != kept:
                 problems.append(f"internal checksum {kept:#010x}, camera computes {computed:#010x}")
                 bad = True
+            for at in ndata.bad_blocks(s.body):
+                problems.append(f"language block at {at:#x}: checksum wrong (start-up shows NO FONT)")
+                bad = True
         print(f"{s.name or 'main':6} {len(s.body):>9} bytes  sum {byte_sum(s.body):>10}  "
               f"{'BAD: ' + '; '.join(problems) if problems else 'ok'}")
         print(f"       {s.header}")
@@ -62,6 +65,8 @@ def write_checked(sections: list[Section], path: str) -> None:
             raise UpdError(f"rebuilt section {s.name or 'main'}: {'; '.join(s.problems())}")
         if s.name == "NDATA" and ndata.compute(s.body) != ndata.stored(s.body):
             raise UpdError("rebuilt NDATA: internal checksum doesn't match")
+        if s.name == "NDATA" and ndata.bad_blocks(s.body):
+            raise UpdError("rebuilt NDATA: a language block checksum doesn't match")
     Path(path).write_bytes(data)
     print(f"wrote {path} ({len(data)} bytes)")
 

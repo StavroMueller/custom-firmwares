@@ -46,10 +46,11 @@ class CliTest(unittest.TestCase):
             tmp = Path(tmp)
             (tmp / "in.upd").write_bytes(SAMPLE)
             (tmp / "p.json").write_text(json.dumps({"firmware": "X2-1.100", "patches": [
-                {"section": "ndata", "offset": "0x1401", "old": "01", "new": "09", "why": "t"}]}))
+                {"section": "ndata", "offset": "0x1701", "old": "01", "new": "09", "why": "t"}]}))
             self.assertEqual(main(["patch", *(str(tmp / f) for f in ("in.upd", "p.json", "out.upd"))]), 0)
             out_ndata = upd.parse((tmp / "out.upd").read_bytes())[1].body
-            self.assertEqual(out_ndata[0x1401], 9)
+            self.assertEqual(out_ndata[0x1701], 9)
+            self.assertEqual(ndata.bad_blocks(out_ndata), [])
             # the camera skips NDATA whose internal checksum is stale (0x22177C)
             self.assertEqual(ndata.compute(out_ndata), ndata.stored(out_ndata))
             self.assertNotEqual(ndata.stored(out_ndata), ndata.stored(SAMPLE_NDATA))

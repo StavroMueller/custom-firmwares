@@ -9,6 +9,15 @@ Firmware 1.1 (`DVR=X2-1.100`), Leica's last X2 release. Goal: better
 **CONFIRMED** = read in the code; **UNVERIFIED** = inferred, and never the
 basis of a patch. **Nothing here has run on a camera.**
 
+## Before flashing anything that changes menu text
+
+Every text change must pass `x2upd info` with all NDATA checks ok: the
+section SUM, the whole-NDATA checksum, and each language block's checksum
+(a bad one makes every text draw as "NO FONT"; see `notes/flash-path.md`).
+New text must also use only characters the language's font is shown to
+have. **09b, 11 and 11b are on hold until that per-language character
+check is done.**
+
 ## The recommended set
 
 Some patches replace earlier ones. The set to end up with:

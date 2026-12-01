@@ -15,17 +15,24 @@ def section(header: str, body: bytes) -> bytes:
 
 MAIN = bytes(range(256)) * 4
 def make_ndata() -> bytes:
-    """A minimal NDATA laid out as the camera reads it: a 0x1400-byte
-    directory whose first block points at one 512-byte sector (start field
-    0x20 + 0x1400/0x200, count 1), with the internal checksum at 0x1FC
-    computed here independently of x2upd."""
+    """A minimal NDATA laid out as the camera reads it, with both checksums
+    computed here independently of x2upd:
+    - a 0x1400-byte directory whose first block lists one range: start field
+      0x20 + 0x1400/0x200, count 2 sectors;
+    - in that range, one language block: count 1 at +6 (size 1*512 + 512),
+      its byte-sum checksum at +0x1FC, and its MODEL_CODE line at +0x200;
+    - the whole-NDATA word sum at 0x1FC."""
     directory = bytearray(0x1400)
-    struct.pack_into("<HH", directory, 4, 0x20 + 0x1400 // 0x200, 1)
-    data = bytes(range(256)) * 2
+    struct.pack_into("<HH", directory, 4, 0x20 + 0x1400 // 0x200, 2)
+    block = bytearray(0x400)
+    struct.pack_into("<H", block, 6, 1)
+    line = b"MODEL_CODE=SG5H3  FONT_VERSION=Version 1.000  LANG=ENG\r\n"
+    block[0x200:0x200 + len(line)] = line
+    block[0x300:0x400] = bytes(range(256))
+    struct.pack_into("<I", block, 0x1FC, sum(block[:0x1FC]) + sum(block[0x200:]))
     words = lambda b: sum(struct.unpack(f"<{len(b) // 4}I", b))
-    checksum = (words(directory) + words(data)) & 0xFFFFFFFF   # stored word is 0 here
-    struct.pack_into("<I", directory, 0x1FC, checksum)
-    return bytes(directory) + data
+    struct.pack_into("<I", directory, 0x1FC, (words(directory) + words(block)) & 0xFFFFFFFF)
+    return bytes(directory) + bytes(block)
 
 
 NDATA = make_ndata()

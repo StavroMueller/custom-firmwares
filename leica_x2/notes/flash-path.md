@@ -287,3 +287,41 @@ full battery. The ≥ 80 "BATTERY LOW" screen is not on path A.
   image write (update record `0x0BADC0DE`, read-back compare at
   `0x21096C`).
 
+
+## The start-up font check that blanked the menus
+
+Found after the first canary (only the whole-NDATA checksum fixed)
+flashed, and the camera then drew every text as "NO FONT". All of this was
+read in code and checked against the real files.
+
+- **The text drawer checks a flag first.** `0x2712B8` draws "NO NAND" if
+  `0x264C10()` is 0, and "NO FONT" if `0x265F1C()` (the byte
+  `0x5FDFE120`) is 0. Both messages go through the built-in drawer
+  `0x274458`, which doesn't use NDATA fonts.
+- **Start-up sets that flag** in `0x264DC0`–`0x264F08`:
+  1. For each language in the table at `0x4FA92804`, read 2 sectors into
+     `0x4FA52800` and match the language from the text at buffer+0x200
+     (`0x265318`).
+  2. Read the rest of the block (`0x32F52C`).
+  3. Validate it with `0x2653F4`; only a 1 leads to `0x265BB0`, which sets
+     the flag (`0x265F10`). On failure, `0x265BB0` is called with 0 and
+     clears it (`0x265BDC`).
+- **`0x2653F4` is a per-block byte sum.** It sums `[blk, blk+0x1FC)` and
+  `[blk+0x200, blk+size)`, with size = `(u16 at +6) × 512 + 512`, and
+  compares with the u32 at `blk+0x1FC`. Equal → 1; anything else,
+  including a stored 0, → 0 (`0x265774`–`0x265784`).
+- **On the real files:**
+  - all 10 stock blocks (`0x6E00`, `0x18000`, `0x21800`, `0x2B200`,
+    `0x34C00`, `0x3E600`, `0x50800`, `0x63E00`, `0x75200`, `0x7EC00`)
+    match their stored sums;
+  - the first canary's English block computed `0x5456ED` against stored
+    `0x545791`.
+- **The fix.** `x2upd` sets every block's sum, then the whole-NDATA sum
+  (`x2upd/ndata.py`), and `info` reports a bad block as "NO FONT".
+- **The update screen** (`0x26E1E0`) draws all its text, "FIRMWARE
+  VERSION", "YES / NO" and "EXCHANGING", with `0x274458` (20 calls, none to
+  `0x2712B8`). So the update prompt shows even when the fonts don't.
+- **Characters.** No stock English string uses "(" or ")", so the canary
+  label became "Firmware - Cajun", using only characters found in stock
+  English strings. Patches that put new text into other languages (09b,
+  11, 11b) need the same check for each language before flashing.
