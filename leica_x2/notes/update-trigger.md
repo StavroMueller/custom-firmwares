@@ -53,8 +53,30 @@ it says UNVERIFIED.
 **Which physical button sets bit `0x400`.** The bits are packed by the
 8-bit sub-processor, whose firmware is not in the `.upd`. The main program
 has no table from these bits to button names; the factory key table
-(`0x47A804`) uses event codes. A search summary of Leica's install guide
-says INFO; the guide itself has not been read.
+(`0x47A804`) uses event codes.
+
+## Leica's guide
+
+Read from the English "Installation Guide for Leica X2 Firmware Update 1.1",
+supplied by the user:
+1. Fully charge the battery. The guide: "If the battery is not fully
+   charged, the update menu will not be displayed."
+2. Format the card in the camera.
+3. Put `X2-1_100.upd` in the card's root.
+4. With the camera off, insert the battery and the card.
+5. Switch on with the main switch while holding down INFO.
+6. Confirm the update.
+7. Restart when told to.
+8. Format the card again.
+
+So INFO is the button (bit `0x400`). This matches the code: the update
+menu needs a battery reading above 50 (`0x235DE0` argument 0, decoded from
+its jump table at `0x235E08`: bytes 1, 5, 9, 13, 17, 21 →
+`0x235E10`/`20`/`30`/`40`/`50`/`60`). Flashing needs 80 or more. Which
+icon notch shows which reading is not traced.
+
+The guide also says updating is unnecessary if 1.1 is installed. The code
+has no version check, so that's advice, not a block.
 
 ## The flashing step: battery at 80 or more
 

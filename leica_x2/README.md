@@ -59,8 +59,9 @@ the launch release is not known; it isn't needed.
 - **A full battery.**
 - **One button,** held from power-on until the update prompt appears. The
   flag follows the button live, so releasing it early silently cancels.
-- **Which button** is set by the sub-processor and can't be proven from
-  this file. A summary of Leica's guide says INFO.
+- **Which button:** INFO, held while switching on with the main switch
+  (Leica's guide), with a **fully charged** battery. A low charge hides
+  the update menu.
 
 ## The .upd format
 
