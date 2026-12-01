@@ -199,3 +199,19 @@ Flash 05 (test), shoot a lens-cap ISO 12500 DNG, run dngcheck:
   stretch (about 4095/3895 ≈ 1.05) after black is subtracted. So a 64
   pedestal may read about 67: set the tag from the lens-cap measurement.
 
+
+## Dark frame on step 2 (before the black test)
+
+`L4630147`: ISO 12500, 1/125 s, lens cap on, firmware step 2 (canary +
+10 + 03).
+
+- **55.3% of all pixels are exactly 0** (R 54.1%, G1 55.4%, G2 56.0%,
+  B 55.6%), with a mean of about 28. Black noise is centred on black, so
+  about half of it is being thrown away.
+- **Values present below 200:** 0, 34–49, 70–101, 105–199. None at all
+  from 1 to 33, or 50–69, or 102–104. So the raw near black isn't
+  plain linear data: some quantised step (a gain, a coring, or a table)
+  follows the subtraction. What it is hasn't been decoded.
+- **What it means for the pedestal:** where a pedestal of 64 (before that
+  step) lands in the DNG can't be predicted from this alone. The step-3
+  test frame measures it.

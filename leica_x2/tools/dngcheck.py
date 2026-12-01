@@ -6,6 +6,7 @@
 Reports the raw format and black/white tags, how many pixels sit clipped at
 0 and at the white level, and the lag-1 noise correlation in flat areas
 (about -0.05 for untouched noise; clearly positive means smoothing).
+For a lens-cap (dark) frame it lists which raw values occur near black instead.
 Needs numpy. Method and first results: ../notes/dng-sample.md.
 
 --noise-profile fits the DNG NoiseProfile model, variance = S*x + O with x
@@ -101,11 +102,28 @@ def check(path: str) -> None:
     print(f"  pixels at 0: {zeros} ({zeros / raw.size * 100:.2f}%), at 1: {ones}  "
           f"{'<- clipped black' if zeros > 20 * max(ones, 1) else ''}")
     print(f"  pixels at white level: {np.mean(raw >= white) * 100:.2f}%")
+    if raw.mean() < 0.04 * white:
+        values = np.unique(raw[raw < 200]).astype(int)
+        print(f"  dark frame: mean {raw.mean():.1f}; values present below 200: "
+              f"{', '.join(_ranges(values))}")
+        return
     for name, (y, x) in (("R", (0, 0)), ("G", (0, 1)), ("B", (1, 1))):
         plane = raw[y::2, x::2] - black
         h, v, n = noise_correlation(plane, white - black)
         flag = "<- smoothed" if max(h, v) > 0.05 else ""
         print(f"  {name}: lag-1 noise correlation h {h:+.3f} v {v:+.3f} over {n} flat px {flag}")
+
+
+def _ranges(values) -> list[str]:
+    """[0, 34, 35, 36] -> ["0", "34-36"]"""
+    out, start = [], None
+    for prev, v in zip([None] + list(values), list(values) + [None]):
+        if start is None:
+            start = v
+        elif v is None or v != prev + 1:
+            out.append(f"{start}-{prev}" if prev != start else f"{start}")
+            start = v
+    return out
 
 
 def load(path: str) -> tuple[dict, np.ndarray, float, float]:
