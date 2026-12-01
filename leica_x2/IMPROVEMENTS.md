@@ -63,11 +63,10 @@ mkdir -p ../firmware/canary
 python3 -m x2upd patch ../firmware/X2-1_100.upd ../patches/00-canary.json ../firmware/canary/X2-1_100.upd
 ```
 
-**How to install is not yet proven.** Powering on with INFO held does
-nothing on a camera running 1.1, even with Leica's untouched file. What
-triggers update mode, and whether an equal version is refused, is being
-traced in the code (`0x2AB848` and its callers). `x2upd patch --version`
-can set the header version if the code shows that's needed.
+How to start the update: see `notes/update-trigger.md`. There's no
+version check, so no version bump is needed. One button must be held from
+power-on until the prompt appears; which button can't be proven from this
+file.
 
 ## DNG
 

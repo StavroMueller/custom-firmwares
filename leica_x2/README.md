@@ -53,11 +53,14 @@ The header says `DVR=X2-1.100`: Leica writes 1.1 as `1.100`, and its
 install guide names this file as version 1.1. The firmware's version for
 the launch release is not known; it isn't needed.
 
-**How to start an update is not yet proven.** A search summary of Leica's
-guide said to power on holding INFO. On a camera already running 1.1,
-that does nothing, even with Leica's own untouched file. The trigger and
-any version check are being traced in the code; until then, follow no
-install steps from this file.
+**Starting an update** is traced in `notes/update-trigger.md`:
+- **No version check.** An equal version is accepted.
+- **The file:** the first `X2-*.UPD` in the card's root.
+- **A full battery.**
+- **One button,** held from power-on until the update prompt appears. The
+  flag follows the button live, so releasing it early silently cancels.
+- **Which button** is set by the sub-processor and can't be proven from
+  this file. A summary of Leica's guide says INFO.
 
 ## The .upd format
 
