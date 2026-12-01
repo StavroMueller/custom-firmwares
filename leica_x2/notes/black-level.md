@@ -270,3 +270,22 @@ at 0); σ is the 84th percentile minus the median.
 - **Not measured:** dependence on exposure time and temperature. The
   front-end clamp (`0xF00F0228`) is held at 200, so black should be stable,
   but this is unverified.
+
+## Long exposures (step-3 test build)
+
+`L4630157`–`L4630160`: lens cap on, DNG. No "Noise Reduction" countdown
+appeared on any of them, and none was clipped:
+
+| Shot | Black R/G1/G2/B | σ |
+|---|---|---|
+| ISO 400, 1 s | 78/78/78/78 | 9 |
+| ISO 400, 4 s | 74/74/74/74 | 7 |
+| ISO 400, 15 s | 75/75/75/75 | 7 |
+| ISO 3200, 4 s | 88/87/87/87 | 11–15 |
+
+- **No dark frame was subtracted at these settings** (no countdown, black
+  not 0).
+- **Black drifts with exposure time:** ISO 400 74–78, ISO 3200 81 at
+  1/125 against 87–88 at 4 s. So a BlackLevel chosen by ISO alone is
+  accurate to about ±5. The σ drop at 4–15 s (7 against 9–10) hints at a
+  different readout for long exposures; unverified.
