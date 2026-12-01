@@ -215,3 +215,28 @@ Flash 05 (test), shoot a lens-cap ISO 12500 DNG, run dngcheck:
 - **What it means for the pedestal:** where a pedestal of 64 (before that
   step) lands in the DNG can't be predicted from this alone. The step-3
   test frame measures it.
+
+## The black test on the camera (step 3, `05`)
+
+`L4630148`: the same settings as `L4630147` (ISO 12500, 1/125 s, cap on),
+on the step-3 test build.
+
+| | Step 2 (`L4630147`) | Step 3 (`L4630148`) |
+|---|---|---|
+| Pixels at exactly 0 | 55.3% | 9.3% |
+| Mean | 28.3 | 91.1 |
+| Values below 200 | 0, 34–49, 70–101, 105–… | 0, 32–46, 67–96, 102–… |
+
+- **The pedestal reaches the DNG.**
+- **Black (the median, now unclipped) lands at R 86, G1 84, G2 83, B 84,**
+  not 64. That is about 1.31× the 64 removed from the subtraction, so a
+  gain stage follows it at ISO 12500.
+- **The noise at black is about 63** (84th percentile minus median), and
+  the fit is consistent: Φ(−84/63) ≈ 9.2% against 9.3% clipped.
+- **A pedestal of 64 isn't enough at ISO 12500.** Holding about 3.5σ needs
+  black near 220 in the file, about 168 before the gain.
+- **Open:** whether the gain (and so where black lands) changes with ISO.
+  If it does, `BlackLevel` must be chosen per ISO. Measured with dark
+  frames at each ISO on this build.
+- **While this test build is installed,** DNGs have black at about 84 but
+  no tag saying so, so converters show slightly lifted blacks.
