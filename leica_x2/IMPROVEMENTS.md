@@ -61,11 +61,13 @@ refuses two that change the same bytes.
 cd tools
 mkdir -p ../firmware/canary
 python3 -m x2upd patch ../firmware/X2-1_100.upd ../patches/00-canary.json ../firmware/canary/X2-1_100.upd
-# copy canary/X2-1_100.upd to the card's top folder; power on holding INFO
 ```
 
-Unknown until tried: whether the camera reinstalls the version it already
-runs. If it won't, the next step is a version bump in the header.
+**How to install is not yet proven.** Powering on with INFO held does
+nothing on a camera running 1.1, even with Leica's untouched file. What
+triggers update mode, and whether an equal version is refused, is being
+traced in the code (`0x2AB848` and its callers). `x2upd patch --version`
+can set the header version if the code shows that's needed.
 
 ## DNG
 

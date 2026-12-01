@@ -53,8 +53,11 @@ The header says `DVR=X2-1.100`: Leica writes 1.1 as `1.100`, and its
 install guide names this file as version 1.1. The firmware's version for
 the launch release is not known; it isn't needed.
 
-Leica's install steps: charged battery, card formatted in the camera, the
-`.upd` in the card's top folder, then power on holding INFO.
+**How to start an update is not yet proven.** A search summary of Leica's
+guide said to power on holding INFO. On a camera already running 1.1,
+that does nothing, even with Leica's own untouched file. The trigger and
+any version check are being traced in the code; until then, follow no
+install steps from this file.
 
 ## The .upd format
 
