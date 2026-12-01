@@ -23,8 +23,10 @@ it says UNVERIFIED.
    - **No version comparison:** the DVR value at `0x5FDB7ECF` is only
      parsed and copied for display. An equal version (1.100 on 1.100) is
      accepted.
-4. **Battery:** `0x235DE0(0)` needs `[0x5FDAEDE4+0x44]` > 50 (`0x235E10`;
-   units unknown).
+4. **Battery:** `0x235DE0(0)` needs the battery reading
+   `[0x5FDAEDE4+0x44]` > 50 (`0x235E10`). The reading runs 0–100. The
+   camera's levels (`0x2E7F04`): > 80 → 7, > 65 → 6, > 50 → 5, > 25 → 4,
+   > 5 → 3. Which icon notch shows which level isn't traced.
 5. **The update flag `0x5FE1384C` is set.** If not, `0x31806C` runs and it
    returns −1 **silently**.
 
@@ -53,3 +55,17 @@ it says UNVERIFIED.
 has no table from these bits to button names; the factory key table
 (`0x47A804`) uses event codes. A search summary of Leica's install guide
 says INFO; the guide itself has not been read.
+
+## The flashing step: battery at 80 or more
+
+Just before loading the firmware (`bl 0x221D68` at `0x26928C`), the update
+screen code checks:
+
+- **If `[0x5FDAEDE4+0x48]` == 0 and the battery reading < 80**
+  (`0x269240`–`0x269258`): it draws "BATTERY LOW" (`0x47233C`) and stops in
+  an endless loop (`b 0x269270`). **Nothing is written.**
+- **Otherwise:** it draws "FIRM UP" (`0x472334`) and loads the firmware.
+
+So the update itself needs the top battery level (above 80), unless
+`+0x48` is non-zero. What `+0x48` means (external power?) is UNVERIFIED.
+
