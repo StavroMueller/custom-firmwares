@@ -3,10 +3,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from x2upd import patch, upd
+from x2upd import ndata, patch, upd
 from x2upd.cli import main
 
-from tests.test_upd import MAIN, SAMPLE
+from tests.test_upd import MAIN, NDATA as SAMPLE_NDATA, SAMPLE
 
 
 def spec(old: str, new: str, firmware="X2-1.100", offset="0x10") -> dict:
@@ -46,9 +46,13 @@ class CliTest(unittest.TestCase):
             tmp = Path(tmp)
             (tmp / "in.upd").write_bytes(SAMPLE)
             (tmp / "p.json").write_text(json.dumps({"firmware": "X2-1.100", "patches": [
-                {"section": "ndata", "offset": "0", "old": "01", "new": "09", "why": "t"}]}))
+                {"section": "ndata", "offset": "0x1401", "old": "01", "new": "09", "why": "t"}]}))
             self.assertEqual(main(["patch", *(str(tmp / f) for f in ("in.upd", "p.json", "out.upd"))]), 0)
-            self.assertEqual(upd.parse((tmp / "out.upd").read_bytes())[1].body[0], 9)
+            out_ndata = upd.parse((tmp / "out.upd").read_bytes())[1].body
+            self.assertEqual(out_ndata[0x1401], 9)
+            # the camera skips NDATA whose internal checksum is stale (0x22177C)
+            self.assertEqual(ndata.compute(out_ndata), ndata.stored(out_ndata))
+            self.assertNotEqual(ndata.stored(out_ndata), ndata.stored(SAMPLE_NDATA))
             self.assertEqual(main(["info", str(tmp / "out.upd")]), 0)
 
     def test_applies_several_files_together(self):

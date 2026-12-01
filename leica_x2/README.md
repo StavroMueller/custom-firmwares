@@ -9,7 +9,7 @@ checks and rebuilds it. **Nothing has been flashed to a camera yet.**
 | `FEATURES.md` | modern features the X2 lacks, ranked, with what the firmware already has to build on |
 | `IMPROVEMENTS.md` | what's verified, what's ready to try and what's next, for DNG and focus |
 | `patches/` | ready-to-try patch files for `x2upd patch`, untested on a camera; `src/` holds assembly for patches with new code |
-| `notes/` | what the code does: `autofocus.md`, `image.md` (DNG too), `speed.md` (hardware too), `x-vario.md` (the X Vario compared), `dng-sample.md` (a real DNG, measured), `raw-nr.md`, `autofocus-sequence.md`, `saving.md`, `code-space.md`, `black-level.md`, `auto-iso.md`, `menu.md`, `snap-focus.md`, `dng-only.md`, `dng-metadata.md` |
+| `notes/` | what the code does: `autofocus.md`, `image.md` (DNG too), `speed.md` (hardware too), `x-vario.md` (the X Vario compared), `dng-sample.md` (a real DNG, measured), `raw-nr.md`, `autofocus-sequence.md`, `saving.md`, `code-space.md`, `black-level.md`, `auto-iso.md`, `menu.md`, `snap-focus.md`, `dng-only.md`, `dng-metadata.md`, `update-trigger.md`, `flash-path.md` (what an update writes, and the brick risk), `card-and-battery.md` |
 | `tools/make_dngmeta.py` | builds the DNG-metadata patch: Artist, Copyright, BaselineExposure, and NoiseProfile/ForwardMatrix once measured (needs keystone) |
 | `tools/dngcheck.py` | measures a DNG: format, black and white tags, black clipping, raw noise smoothing; run it before and after a patch (needs numpy) |
 | `tools/x2upd/` | reads, checks, patches and rebuilds `.upd` files |

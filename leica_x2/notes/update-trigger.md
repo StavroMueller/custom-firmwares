@@ -80,7 +80,14 @@ icon notch shows which reading is not traced.
 The guide also says updating is unnecessary if 1.1 is installed. The code
 has no version check, so that's advice, not a block.
 
-## The flashing step: battery at 80 or more
+## Correction: the 80 check is not on the INFO path
+
+The section below decodes correctly, but `0x269200`–`0x26928C` belongs to
+a different, prompt-less power-on path (see `flash-path.md`). The INFO
+path checks the battery only in `0x2AB848`, needing a reading above 50,
+which is one of the fixed values 100, 80 or 65 (`card-and-battery.md`).
+
+## The flashing step on the other path: battery at 80 or more
 
 Just before loading the firmware (`bl 0x221D68` at `0x26928C`), the update
 screen code checks:

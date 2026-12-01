@@ -12,7 +12,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import asm, patch
+from . import asm, ndata, patch
 from .upd import Section, UpdError, build, byte_sum, parse
 
 MANIFEST = "sections.json"
@@ -28,6 +28,11 @@ def cmd_info(args) -> int:
     for s in sections:
         problems = s.problems()
         bad |= bool(problems)
+        if s.name == "NDATA":
+            computed, kept = ndata.compute(s.body), ndata.stored(s.body)
+            if computed != kept:
+                problems.append(f"internal checksum {kept:#010x}, camera computes {computed:#010x}")
+                bad = True
         print(f"{s.name or 'main':6} {len(s.body):>9} bytes  sum {byte_sum(s.body):>10}  "
               f"{'BAD: ' + '; '.join(problems) if problems else 'ok'}")
         print(f"       {s.header}")
@@ -47,11 +52,16 @@ def cmd_unpack(args) -> int:
 
 
 def write_checked(sections: list[Section], path: str) -> None:
+    for s in sections:
+        if s.name == "NDATA":
+            s.body = ndata.with_checksum(s.body)
     data = build(sections)
     # Read it back the way the camera would, so a bad file never leaves here.
     for s in parse(data):
         if s.problems():
             raise UpdError(f"rebuilt section {s.name or 'main'}: {'; '.join(s.problems())}")
+        if s.name == "NDATA" and ndata.compute(s.body) != ndata.stored(s.body):
+            raise UpdError("rebuilt NDATA: internal checksum doesn't match")
     Path(path).write_bytes(data)
     print(f"wrote {path} ({len(data)} bytes)")
 
