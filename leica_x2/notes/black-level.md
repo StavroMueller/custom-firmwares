@@ -502,3 +502,40 @@ about 2.7σ, so roughly 0.4% clipped instead of 9.3% (estimate, Gaussian).
   per-ISO pedestal can't be proven to land in the right shot, so the
   pedestal stays constant.
 
+
+## Correction: black varies across the frame (vignetting correction)
+
+The pedestal-128 series (`L4630161`–`L4630169`, test build `05b`) against
+the pedestal-64 series shows that **black in the DNG depends on position,
+not on ISO**:
+
+- **The pattern, per tile** (G1, ISO 100, 7×9 tiles):
+  - pedestal 64: centre 68, corners 92;
+  - pedestal 128: centre 136, corners 184.
+  Every tile's offset from the centre doubles with the pedestal (ratios
+  1.9–2.0), and within a tile the dark noise is only about 0.7.
+- **It's the same at every ISO and in R, G and B:** centre ≈ 135, top edge
+  ≈ 151, left edge ≈ 172, corners ≈ 185 (×1.35–1.39). A 4 s exposure
+  differs (centre 145, corners 186); unexplained.
+- **So the camera multiplies the pedestal by a position-dependent gain**
+  (lens-vignetting correction) after black is set. In stock firmware black
+  is clipped to 0 before that, so 0 × gain stays 0 and the problem never
+  shows.
+- **This retracts two earlier conclusions in this file:**
+  - the "gain after the subtraction depends on ISO" (77 → 84): that was a
+    median over a frame whose black varies spatially, mixed with
+    ISO-dependent noise;
+  - the per-ISO black table and the dark-noise σ figures taken from those
+    medians.
+  Patch `13-black-pedestal64-tag-per-iso` is built on that table and must
+  not be used.
+- **The pattern is nearly separable additively:** top + left − centre
+  predicts the corner within 0–3%. So DNG `BlackLevelDeltaH`/`DeltaV`
+  could describe it.
+- **Options:**
+  1. per-shot BlackLevelDeltaH/V from the camera's vignetting table;
+  2. no in-camera vignetting correction on the raw, plus a DNG vignetting
+     opcode (true raw);
+  3. a pedestal added after the correction, if the hardware has such a
+     stage.
+  Not yet investigated in code.

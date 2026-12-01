@@ -32,6 +32,12 @@ basis of a patch. **Nothing here has run on a camera.**
 - **Step 3, `05` black test, works.** Clipping at 0 in an ISO 12500 dark
   frame fell from 55.3% to 9.3%. Black was measured per ISO
   (`notes/black-level.md`).
+- **Pedestal 128 test (`05b`):** clipping was 0% up to 3200, 0.01% at
+  6400 and 0.32% at 12500. But black **varies across the frame** (centre
+  ≈ 135, corners ≈ 185): the in-camera vignetting correction multiplies
+  the pedestal. A single BlackLevel can't describe that, so 13 must not be
+  used; see "Correction" in `notes/black-level.md`. For normal shooting
+  use step 2 (00 + 10 + 03).
 - **A per-ISO pedestal can't be proven safe.** The offset has several
   writers and capture overlaps saving. The pedestal stays constant, and
   the BlackLevel tag is chosen per shot from the file's EXIF ISO
