@@ -20,6 +20,15 @@ basis of a patch. **Nothing here has run on a camera.**
 - **The corrected canary**, with all NDATA checksums set by `x2upd`,
   restored the text, and the menu shows "Firmware - Cajun": patched
   firmware installs and runs.
+- **Step 1, `10-dng-only` (on top of the canary), works:**
+  - Compression shows "DNG", and the card gets only `.DNG` files, a burst
+    included.
+  - Playback shows them and delete works.
+  - The DNG (`L4630143`, ISO 1600) is the same size and tag layout as a
+    DNG+JPEG raw.
+  - Its noise correlation is −0.03 to −0.05 (untouched), as the raw-NR
+    tiers predict for ISO 1600.
+  - Its date read 2013-01-01, so the clock had reset; cause not verified.
 
 ## Before flashing anything that changes menu text
 
