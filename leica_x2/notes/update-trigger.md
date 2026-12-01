@@ -24,9 +24,11 @@ it says UNVERIFIED.
      parsed and copied for display. An equal version (1.100 on 1.100) is
      accepted.
 4. **Battery:** `0x235DE0(0)` needs the battery reading
-   `[0x5FDAEDE4+0x44]` > 50 (`0x235E10`). The reading runs 0–100. The
-   camera's levels (`0x2E7F04`): > 80 → 7, > 65 → 6, > 50 → 5, > 25 → 4,
-   > 5 → 3. Which icon notch shows which level isn't traced.
+   `[0x5FDAEDE4+0x44]` > 50 (`0x235E10`). The unit of the reading is
+   UNVERIFIED: the thresholds look like percentages, but nothing read
+   proves it. The camera's levels (`0x2E7F04`): > 80 → 7, > 65 → 6,
+   > 50 → 5, > 25 → 4, > 5 → 3. Which icon notch shows which level isn't
+   traced.
 5. **The update flag `0x5FE1384C` is set.** If not, `0x31806C` runs and it
    returns −1 **silently**.
 
