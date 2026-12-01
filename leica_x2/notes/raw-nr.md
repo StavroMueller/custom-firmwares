@@ -121,3 +121,25 @@ method in `notes/dng-sample.md`:
 - After `raw-nr-off`: ISO 12500 ≈ −0.05. If it stays positive, the
   smoothing is in the capture path (SIG0 streaming) or the sensor, and this
   patch isn't enough.
+
+## Checked before flashing (main session)
+
+- **The job fields start at 0.** The filler `0x125B88` begins by zeroing
+  70 words of the job (`0x125B98`–`0x125BB4`: `str 0` for `r1` 0…`0x45`),
+  which covers `+0xF4` and `+0xF8`. So skipping their stores leaves them
+  0, not garbage.
+- **The patch:** `beq 0x125DD0` → `b 0x125DD0` at `0x125DA8` (same target).
+- **Capture only.** The filler's only caller is `0x12378C`, in the capture
+  code; it isn't on the start-up or update path.
+- **The chain to the passes:**
+  - `0x2E624C` reads `[r4+4+0xF8]` (the job's `+0xF8`) and calls the
+    setter `0x2EB34C`, which stores `0x5FE136C4`.
+  - The pass loop `0x2EB1CC` reads it through `0x2EB360` and exits when
+    it's 0 (`0x2EB21C`).
+  - The setter's only other caller, `0x2EB330`, stores 0 after the
+    passes run.
+  - So the list can only be non-zero from the job.
+- **Step-2 file** (canary + 10 + 03): 4 bytes differ from step 1, the
+  main SUM digits and the branch condition byte.
+- **Open:** whether these passes are the only smoothing in high-ISO DNGs.
+  To be measured with `dngcheck` on an ISO 12500 DNG.
