@@ -9,6 +9,17 @@ Firmware 1.1 (`DVR=X2-1.100`), Leica's last X2 release. Goal: better
 **CONFIRMED** = read in the code; **UNVERIFIED** = inferred, and never the
 basis of a patch. **Nothing here has run on a camera.**
 
+## Proven on the camera (2026-12-01)
+
+- **The update route works on a camera already running 1.1.** Steps:
+  fully charged battery, `X2-1_100.upd` in the root of the camera-formatted
+  64 GB exFAT card, INFO held while switching on until the prompt appears,
+  "Yes", restart.
+- **A first canary blanked all menu text ("NO FONT").** Its English block
+  checksum was stale; see `notes/flash-path.md`.
+- **The corrected canary**, with all NDATA checksums set by `x2upd`,
+  restored the text.
+
 ## Before flashing anything that changes menu text
 
 Every text change must pass `x2upd info` with all NDATA checks ok: the
