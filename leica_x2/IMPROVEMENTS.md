@@ -29,6 +29,12 @@ basis of a patch. **Nothing here has run on a camera.**
   - Its noise correlation is −0.03 to −0.05 (untouched), as the raw-NR
     tiers predict for ISO 1600.
   - Its date read 2013-01-01, so the clock had reset; cause not verified.
+- **Step 2, `03-raw-nr-off` (on top of step 1), works:**
+  - In matched-brightness comparisons of flat ISO 12500 shots, R and B
+    raw noise is 1.2–1.5× (variance) what stock leaves, and G is
+    unchanged (`notes/raw-nr.md`).
+  - So the stock firmware was smoothing R/B in the raw, and the DNG now
+    keeps it.
 
 ## Before flashing anything that changes menu text
 

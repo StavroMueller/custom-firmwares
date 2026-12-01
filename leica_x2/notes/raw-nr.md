@@ -143,3 +143,28 @@ method in `notes/dng-sample.md`:
   main SUM digits and the branch condition byte.
 - **Open:** whether these passes are the only smoothing in high-ISO DNGs.
   To be measured with `dngcheck` on an ISO 12500 DNG.
+
+## Measured on the camera: patch 03 works
+
+Flat, defocused shots at ISO 12500, 1/125 s: `L4630145` (stock raw NR)
+and `L4630146` (step 2: canary + 10 + 03). Each plane was cut into 16×16
+blocks, a plane was fitted per block to remove shading, and the residual
+variance (fine) and the variance of 4×4 sub-block means (coarse) were
+compared between blocks of **matched brightness**:
+
+| Plane | After / before, fine | After / before, coarse |
+|---|---|---|
+| R | 1.27–1.42× | 1.20–1.37× |
+| G | 0.98–1.07× | 0.98–1.11× |
+| B | 1.32–1.48× | 1.28–1.44× |
+
+- **What the stock firmware did:** at ISO 12500 it cut R and B noise
+  variance by about 25–32% in the raw, at fine and coarse scales, and left
+  G alone. Patch 03 stops it. Green unchanged is the control: a change in
+  conditions would move it too.
+- **Why lag-1 correlation missed it:** it was −0.014 to −0.019 in both
+  shots. This NR lowers noise amplitude rather than spreading it across
+  neighbours.
+- **Black clipping is now worse:** 5,269 pixels at exactly 0 and none at
+  1, against 181/2 before. More of the real noise falls below black, which
+  is what the black pedestal (`black-level.md`) fixes.
