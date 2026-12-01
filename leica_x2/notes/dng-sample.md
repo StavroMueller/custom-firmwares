@@ -90,3 +90,23 @@ On the stock camera, DNG, straight off the card, zipped:
    reduction is switched on by ISO, with no texture in the way.
 2. **Lens cap on**, ISO 12500, same shutter speed: about half the pixels at
    exactly 0 would show how much the clipping throws away.
+
+## Correction: a flat-field shot at ISO 12500 (stock raw NR on)
+
+`L4630145` (before patch 03): ISO 12500, 1/125 s, a plain surface
+defocused. The same flat-area method, now compared with pure noise over
+the same mask:
+
+| Lag | Camera R / G / B (h, v) | Pure noise |
+|---|---|---|
+| 1 | −0.016/−0.017, −0.015/−0.014, −0.018/−0.016 | about −0.050 |
+| 2 | about −0.07 | about −0.06 |
+| 3 | about +0.01 | about +0.02 |
+
+- **There is a small, short-range smoothing** at ISO 12500: lag 1 is
+  about +0.035 above pure noise, the same horizontally and vertically.
+- **The +0.11/+0.24 measured on `L4630140` was mostly scene texture**
+  (denim), the one alternative that section could not rule out. Its
+  "likely raw NR" reading was too strong.
+- **Whether patch 03 removes this +0.035** is measured by the same shot
+  after flashing.
