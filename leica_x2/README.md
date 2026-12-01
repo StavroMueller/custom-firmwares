@@ -24,6 +24,7 @@ python3 -m x2upd info   ../firmware/X2-1_100.upd           # sections, LENGTH an
 python3 -m x2upd unpack ../firmware/X2-1_100.upd ../firmware/x2-100/
 python3 -m x2upd pack   ../firmware/x2-100/ ../firmware/X2-custom.upd
 python3 -m x2upd patch  ../firmware/X2-1_100.upd a.json b.json ../firmware/X2-custom.upd
+python3 -m x2upd patch  ../firmware/X2-1_100.upd a.json ../firmware/X2-custom.upd --version X2-1.101
 python3 -m x2upd asm    ../firmware/X2-1_100.upd 0x1151f4 code.s code.json --why "what it does"
 ```
 

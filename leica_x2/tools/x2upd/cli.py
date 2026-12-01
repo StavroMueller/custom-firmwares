@@ -73,8 +73,21 @@ def cmd_patch(args) -> int:
     patch.apply(sections, spec)
     for p in spec["patches"]:
         print(f"  {p['file']:28} {p['section']} {p['offset']:#08x}  {p['why']}")
+    if args.version:
+        set_version(sections, args.version)
     write_checked(sections, out)
     return 0
+
+
+def set_version(sections: list[Section], version: str) -> None:
+    """Set DVR= in every header that has one. The camera copies it to a
+    10-byte field and rejects longer values (0x222364)."""
+    if len(version) > 10:
+        raise UpdError(f"version {version!r} is over 10 characters; the camera rejects it")
+    changed = [s for s in sections if s.field("DVR") is not None]
+    for s in changed:
+        s.set_field("DVR", version)
+    print(f"  version DVR={version} in {len(changed)} section headers")
 
 
 def cmd_asm(args) -> int:
@@ -101,6 +114,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("patch", help="apply checked patch files and fix LENGTH and SUM")
     s.add_argument("upd")
     s.add_argument("files", nargs="+", metavar="patches.json ... out.upd")
+    s.add_argument("--version", help="set DVR= in the headers, e.g. X2-1.101 (patches are still checked against the original)")
     s.set_defaults(fn=cmd_patch)
     s = sub.add_parser("asm", help="assemble code at an address into a checked patch file")
     s.add_argument("upd"); s.add_argument("address"); s.add_argument("source"); s.add_argument("out")

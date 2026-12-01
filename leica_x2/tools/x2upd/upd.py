@@ -38,6 +38,14 @@ class Section:
         m = re.search(rf"(?:^| ){key}=(\S+)", self.header)
         return m.group(1) if m else None
 
+    def set_field(self, key: str, value: str) -> None:
+        """Change an existing header field, e.g. DVR=X2-1.100 -> X2-1.101."""
+        if self.field(key) is None:
+            raise UpdError(f"section {self.name or 'main'} has no {key}=")
+        if not value or " " in value or not value.isascii():
+            raise UpdError(f"{key} must be ASCII with no spaces: {value!r}")
+        self.header = re.sub(rf"(^| ){key}=\S+", lambda m: f"{m.group(1)}{key}={value}", self.header, count=1)
+
     @property
     def declared_length(self) -> int:
         return int(self.field("LENGTH"))

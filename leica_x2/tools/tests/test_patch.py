@@ -82,6 +82,30 @@ class CliTest(unittest.TestCase):
         with self.assertRaisesRegex(upd.UpdError, "a.json and b.json both change main 0x10"):
             patch.merge([a, b])
 
+    def test_version_option_sets_dvr_and_keeps_checksums(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "in.upd").write_bytes(SAMPLE)
+            (tmp / "p.json").write_text(json.dumps({"firmware": "X2-1.100", "patches": [
+                {"section": "main", "offset": "0x10", "old": "10", "new": "aa", "why": "t"}]}))
+            args = ["patch", str(tmp / "in.upd"), str(tmp / "p.json"), str(tmp / "out.upd"), "--version", "X2-1.101"]
+            self.assertEqual(main(args), 0)
+            sections = upd.parse((tmp / "out.upd").read_bytes())
+            self.assertEqual([s.field("DVR") for s in sections], ["X2-1.101", "X2-1.101", None])
+            self.assertTrue(all(not s.problems() for s in sections))
+            self.assertTrue(sections[0].header.startswith("LENGTH="))
+            self.assertIn(" SUM=", sections[0].header)
+
+    def test_version_over_ten_characters_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "in.upd").write_bytes(SAMPLE)
+            (tmp / "p.json").write_text(json.dumps({"firmware": "X2-1.100", "patches": [
+                {"section": "main", "offset": "0x10", "old": "10", "new": "aa", "why": "t"}]}))
+            args = ["patch", str(tmp / "in.upd"), str(tmp / "p.json"), str(tmp / "out.upd"), "--version", "X2-1.100001"]  # 11 characters
+            self.assertEqual(main(args), 1)
+            self.assertFalse((tmp / "out.upd").exists())
+
     def test_a_refused_patch_writes_no_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
