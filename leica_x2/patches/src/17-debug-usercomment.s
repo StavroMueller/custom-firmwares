@@ -15,9 +15,11 @@
 @    5 [state+0x150] ISO (sens_acq)                6 [state+0x158] F x 10 (real)
 @    7 [shot+4] EXIF F x 10   8 [shot+8] EXIF ISO  (shot = [0x5FDFC560])
 @    9 0xF0113504 SHADING1   10 0xF0113704 SHADING2  11 0xF01134C0 WB offset
-@   12 0xF0113494 WB gain    13 0xF0113498 WB gain   14 [0x5FDFBE18]
+@   12 [0x5FDB8E04] SD bus clock in MHz (stored at 0x20634/0x20664: base
+@      (capability bits 15:8) / 1000, then / (2 x divider))
+@   13 byte [0x5FDB8E5D] SD high-speed flag   14 byte [0x5FDB8E5E] UHS flag
 @ (state = 0x5FDA5238.) Reads only; the registers are ones stock code also
-@ reads (0x69D50, 0x69D78, 0xC68B8, 0xC4064).
+@ reads (0x69D50, 0x69D78, 0xC68B8).
 
 dbg_reg:
     add   r2, r3, #0x500
@@ -98,7 +100,7 @@ dbg_tab:
     .word 0xf0113504, 0
     .word 0xf0113704, 0
     .word 0xf01134c0, 0
-    .word 0xf0113494, 0
-    .word 0xf0113498, 0
-    .word 0x5fdfbe18, 0
+    .word 0x5fdb8e04, 0
+    .word 0x5fdb8e5d, 1
+    .word 0x5fdb8e5e, 1
 dbg_head:   .byte 0x41, 0x53, 0x43, 0x49, 0x49, 0, 0, 0, 0x44, 0x31

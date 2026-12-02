@@ -91,3 +91,41 @@ multi-block chunks with Auto CMD23 at the bus limit.
   versus not). With 24.45 MB per file, (b) gives the card's actual MB/s.
   If (b) is about 24.45 MB divided by the card's rated write speed, the card
   is the limit and no firmware patch will help.
+
+## The card write path, traced (2026-12-02; subagent, key points re-checked by hand)
+
+- **The card writer is task 6:** entry `0x2E0BB4`, created at
+  `0x2205CC`–`0x2205F0` with priority 14 (`mov r2,#0xe` at `0x2205D4`,
+  CONFIRMED).
+  - Task 15 builds the file (`0x2DF53C`) and queues it (`0x33969C`).
+  - The writer writes each file in one call (`0x2E0EB8 bl 0x32C0E4`,
+    CONFIRMED).
+- **The file system writes each contiguous extent in one call.** The block
+  layer (`0x16F68`) splits it into 16 MB chunks, each sent as one CMD25.
+  The command word `0x193A0020` is used at `0x1D76C`/`0x1D900`, CONFIRMED.
+- **SDMA in 512 KB segments, with Auto CMD12** (not Auto CMD23 as written
+  earlier).
+  - **Never patch `0x4C6E65`/`0x4C6E66`.** Forcing Auto CMD23 disables SDMA
+    (`0x19084`–`0x190A4`).
+- **Bus.** 4-bit (ACMD6), and high-speed (CMD6) when the card supports it.
+  - UHS-I (S18R) is attempted when the host's capabilities advertise it
+    (`0x2091C`/`0x209DC`). This corrects speed.md; whether the X2's
+    controller advertises it is hardware, UNVERIFIED.
+- **The bus clock in MHz is stored at `0x5FDB8E04`** (CONFIRMED arithmetic,
+  `0x1FF98`–`0x1FFD8`, `0x20628`–`0x20664`):
+  - the base, in kHz, is the capability field (bits 15:8) × 1000, with a
+    48000 fallback;
+  - the stored value is base ÷ 1000, then ÷ (2 × divider) when there is a
+    divider.
+
+  A v3 preset path can hold it near 24–25 MHz (subagent, UNVERIFIED).
+  Patch 17's debug record now carries it, with the high-speed and UHS flags
+  `0x5FDB8E5D`/`0x5FDB8E5E`.
+- **No fixed delays in the write path.** It only spin-polls, with timeouts.
+- **Decision.**
+  - If the record shows about 48–50 MHz, writing is at the high-speed limit
+    (about 20–22 MB/s) and no write-path patch helps.
+  - If it shows about 24 MHz, a clock change could nearly halve the write
+    time, but it touches SD timing: high risk, and only with care.
+  - Raising the writer's priority (`0x2205D4` 0xE → 0xC) is untested and
+    could starve task 15.

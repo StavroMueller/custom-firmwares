@@ -9,8 +9,7 @@ import struct
 import sys
 
 FIELDS = ["enable_byte", "dark_mode_setting", "dark_this_shot", "exposure_us", "iso_state", "f10_real",
-          "exif_f10", "exif_iso", "shading1_reg", "shading2_reg", "wb_offset", "wb_gain_a", "wb_gain_b",
-          "other_iso_source"]
+          "exif_f10", "exif_iso", "shading1_reg", "shading2_reg", "wb_offset", "sd_clock_mhz", "sd_high_speed", "sd_uhs"]
 
 
 def decode(comment: bytes):
