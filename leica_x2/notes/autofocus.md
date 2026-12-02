@@ -99,3 +99,46 @@ immediates (0x480, 0x300).
 - Step-out margin of the motor: unknown. Test ramp changes on a bench, and
   check with the factory "STEPOUT" test (cal_mode 9) before using them in
   the field.
+
+## Motor timing, re-read (2026-12-02; key points re-checked by hand)
+
+The six ramp profiles are selected by `0xDB930(n)` (jump table `0xDB950`).
+The descriptor at 0x5FDA57D8 holds +0x10 = accel table and +0x14 = its
+length.
+
+- **Profile 0: `0x4C7F54` = [2000, 1000], decel `0x4C7F5C` = [1000].**
+  - Referenced only at `0xCF098` and by the selector (`0xDB960`/`0xDB96C`,
+    `0xDB99C`/`0xDB9A8`), CONFIRMED.
+  - It times the moves around the AF scan, not the scan itself.
+- **Cruise speed (CONFIRMED).** Every move computes
+  (accel[len−1] + 2^(s−1)) >> s at `0xE1F7C`–`0xE1FA4`.
+  - The subagent reads s = 7: focus drive mode 3, 128 sub-steps per step.
+  - So 1000 runs as 1024 µs per step, and 900 would run as 896.
+- **The AF scan uses profile 2**, filled per AF by `0xDB778(pps)` from the
+  frame period. Coarse: 11 steps at 60 fps ≈ 660 pps. Fine: 3 steps ≈ 180
+  pps. Subagent's decode, spot-checked.
+- **No faster precedent.** Leica never drives this motor faster than
+  1000 µs per step: re-homing uses 1250, 2000 and 10000.
+- **Lost steps.**
+  - There is no encoder.
+  - The re-home `0xD8ED8` stores a step-out count at 0x5FDA5608+0xB8. It is
+    shown only in a factory overlay.
+- **The time budget of one AF** (bright light, subject at 1 m; subagent's
+  arithmetic, UNVERIFIED):
+
+  | Part | Approximate time |
+  |---|---|
+  | Motor | ~94 ms |
+  | Frames | ~170–190 ms |
+  | Fixed waits, after 01/02 | ~25–30 ms |
+
+  Frames dominate. The bigger lever is "path B": the governor `0x1565B4`,
+  evaluated at AF start (thresholds `0x15663C`/`0x1566B0`/`0x1566D0`), can
+  choose a local scan around the current position instead of returning to
+  infinity. Its gates `0x15D844`/`0x1622D4` are not traced.
+- **Corrections to the list above.**
+  - #4: don't change `0x4C7F5C` (800 runs as 768 µs anyway).
+  - #6: the thresholds select path B; they do not slow the scan near the
+    peak.
+  - #8: `0xCD548` is a 5 ms energise/hold wait, and its literal is shared
+    with another motor at `0xCCAC8`.

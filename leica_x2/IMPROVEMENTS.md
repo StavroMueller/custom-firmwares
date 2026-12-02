@@ -229,7 +229,7 @@ code isn't traced.
 | # | Idea | Where | Gain | Risk | Status |
 |---|---|---|---|---|---|
 | 1 | shorter settle waits | `patches/01`, `02` | about 25–30 ms per AF in all | low | ready |
-| 2 | faster focus motor ramp | `0x4C7F54`–`0x4C7F5C` (2000/1000/1000) | about 25% faster scans | **lost steps** | the values are CONFIRMED; that they are µs per pulse is UNVERIFIED |
+| 2 | faster focus motor cruise | `0x4C7F58` 1000 → 900 (runs as 896 µs/step, quantised by >>7 at `0xE1F7C`–`0xE1FA4`) | **about 11–20 ms per AF (4–8%)**. The AF scan itself uses profile 2, rebuilt per AF from the frame period (`0xDB778`), not this table | **lost steps**; Leica never runs this motor faster than 1000 anywhere | not worth it now (`notes/autofocus.md`, 2026-12-02) |
 | — | AF at 120/225 fps live view | `notes/autofocus-sequence.md` | up to about 150 ms | 120 fps needs our own video-clock values; 225 fps blanks the screen and reads ¼ of the lines | **no-go** |
 | 3 | tune the slow-down thresholds | `cmp` at `0x15663C`, `0x1566B0`, `0x1566D0` | speed vs overshoot | none to hardware | needs bench tests |
 
