@@ -209,3 +209,21 @@ highlights, which clip earlier. A single BlackLevel can't describe it.
 - **Safety.** No new file I/O: the DNG writer emits the tag like any other.
   It only reads RAM and registers that stock code already reads.
 - **Checked** by emulation (`tools/emucheck.py`).
+
+## Step 6 on the camera (L4630174–187, 2026-12-02)
+
+- **BlackLevel reads 135.6 in every file.** The per-shot condition works.
+- **Debug record (`tools/dbgread.py`), all 14 shots:**
+  - enable byte 1, dark-frame mode byte [0x5FE00308] = 0 at save time,
+    `dark_this_shot` 0;
+  - both shading enables 0.
+- **Real vs EXIF aperture** pairs: 29↔28, 31↔32, 35↔35, 40↔40, 44↔45,
+  50↔50, 56↔56, 63↔63. That confirms the bin limits 30/33/37.
+- **`06` works:** L176/L177 hold 16666 µs (1/60) and raise ISO to 500/640.
+- **Black, lens cap, shading off:**
+  - ISO 100: mean 136.23 (L170 and L174, two days, two builds), flat to
+    ±0.05 over 16 tiles per plane, the same in R/G1/G2/B;
+  - ISO 3200: mean 138.7, median 137.
+  - So the tag is 0.6 DN low at ISO 100 and about 3 low at 3200. A per-ISO
+    tag (from EXIF ISO, as the withdrawn 13 did; the pedestal stays
+    constant) needs one lens-cap frame per ISO.
