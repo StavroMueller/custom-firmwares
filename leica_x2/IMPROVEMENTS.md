@@ -62,6 +62,9 @@ basis of a patch. **Nothing here has run on a camera.**
     - `06`'s handheld limit 0x13482C is reached only through 0x126F14,
       which has 14 callers (auto ISO, P-mode programs, flash). All of them
       now treat 1/60 as the handheld limit.
+  - **Step 6 shot:** BlackLevel 135.6, debug record present, 1/60 held.
+  - **Step 7 build:** step 6 with `09b` (which carries the gate) and `11b`
+    in place of `gate.json`.
 - **A per-ISO pedestal isn't needed.** Black is constant across ISO once
   the shading is out of the way.
 - **Step 2, `03-raw-nr-off` (on top of step 1), works:**
@@ -77,8 +80,13 @@ Every text change must pass `x2upd info` with all NDATA checks ok: the
 section SUM, the whole-NDATA checksum, and each language block's checksum
 (a bad one makes every text draw as "NO FONT"; see `notes/flash-path.md`).
 New text must also use only characters the language's font is shown to
-have. **09b, 11 and 11b are on hold until that per-language character
-check is done.**
+have. **Done (2026-12-02), `tools/textcheck.py`:**
+- `11b` passes as is.
+- `09b`'s "Inf" became "INF" in every language, because CHS, CHT and RUS
+  never draw "f". Its row title became "Snap" in JPN, CHS, CHT and RUS,
+  because JPN and RUS never draw "c".
+- Every rewritten string in the step-7 build now uses only characters its
+  language's stock strings use.
 
 ## The recommended set
 

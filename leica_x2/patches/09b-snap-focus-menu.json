@@ -117,15 +117,15 @@
       "section": "ndata",
       "offset": "0x16bf4",
       "old": "83748342838b8380914991f000000000",
-      "new": "536e617020466f637573000000000000",
-      "why": "JPN string #72 ('\u0083t\u0083B\u0083\u008b\u0083\u0080\u0091I\u0091\u00f0', freed by hiding Preset Film) -> 'Snap Focus'"
+      "new": "53 6e 61 70 00 00 00 00 00 00 00 00 00 00 00 00",
+      "why": "JPN string #72 ('\u0083t\u0083B\u0083\u008b\u0083\u0080\u0091I\u0091\u00f0', freed by hiding Preset Film) -> 'Snap' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
     },
     {
       "section": "ndata",
       "offset": "0x16c04",
       "old": "95578f8000000000",
-      "new": "496e660000000000",
-      "why": "JPN string #73 ('\u0095W\u008f\u0080', freed by hiding Preset Film) -> 'Inf'"
+      "new": "49 4e 46 00 00 00 00 00",
+      "why": "JPN string #73 ('\u0095W\u008f\u0080', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
     },
     {
       "section": "ndata",
@@ -166,8 +166,8 @@
       "section": "ndata",
       "offset": "0x2043c",
       "old": "5374616e6461726400000000",
-      "new": "496e66000000000000000000",
-      "why": "ENG string #73 ('Standard', freed by hiding Preset Film) -> 'Inf'"
+      "new": "49 4e 46 00 00 00 00 00 00 00 00 00",
+      "why": "ENG string #73 ('Standard', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
     },
     {
       "section": "ndata",
@@ -208,8 +208,8 @@
       "section": "ndata",
       "offset": "0x29c74",
       "old": "5374616e6461726400000000",
-      "new": "496e66000000000000000000",
-      "why": "FRA string #73 ('Standard', freed by hiding Preset Film) -> 'Inf'"
+      "new": "49 4e 46 00 00 00 00 00 00 00 00 00",
+      "why": "FRA string #73 ('Standard', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
     },
     {
       "section": "ndata",
@@ -250,8 +250,8 @@
       "section": "ndata",
       "offset": "0x33654",
       "old": "5374616e6461726400000000",
-      "new": "496e66000000000000000000",
-      "why": "DEU string #73 ('Standard', freed by hiding Preset Film) -> 'Inf'"
+      "new": "49 4e 46 00 00 00 00 00 00 00 00 00",
+      "why": "DEU string #73 ('Standard', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
     },
     {
       "section": "ndata",
@@ -292,8 +292,8 @@
       "section": "ndata",
       "offset": "0x3d050",
       "old": "457374e16e64617200000000",
-      "new": "496e66000000000000000000",
-      "why": "ESP string #73 ('Est\u00e1ndar', freed by hiding Preset Film) -> 'Inf'"
+      "new": "49 4e 46 00 00 00 00 00 00 00 00 00",
+      "why": "ESP string #73 ('Est\u00e1ndar', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
     },
     {
       "section": "ndata",
@@ -334,8 +334,8 @@
       "section": "ndata",
       "offset": "0x4f688",
       "old": "680751c600000000",
-      "new": "0049006e00660000",
-      "why": "CHS string #73 ('\u6807\u51c6', freed by hiding Preset Film) -> 'Inf'"
+      "new": "00 49 00 4e 00 46 00 00",
+      "why": "CHS string #73 ('\u6807\u51c6', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
     },
     {
       "section": "ndata",
@@ -376,8 +376,8 @@
       "section": "ndata",
       "offset": "0x62cb0",
       "old": "6a196e9600000000",
-      "new": "0049006e00660000",
-      "why": "CHT string #73 ('\u6a19\u6e96', freed by hiding Preset Film) -> 'Inf'"
+      "new": "00 49 00 4e 00 46 00 00",
+      "why": "CHT string #73 ('\u6a19\u6e96', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
     },
     {
       "section": "ndata",
@@ -418,8 +418,8 @@
       "section": "ndata",
       "offset": "0x73aec",
       "old": "d45cc90000000000",
-      "new": "0049006e00660000",
-      "why": "KOR string #73 ('\ud45c\uc900', freed by hiding Preset Film) -> 'Inf'"
+      "new": "00 49 00 4e 00 46 00 00",
+      "why": "KOR string #73 ('\ud45c\uc900', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
     },
     {
       "section": "ndata",
@@ -460,8 +460,8 @@
       "section": "ndata",
       "offset": "0x7d640",
       "old": "5374616e6461726400000000",
-      "new": "496e66000000000000000000",
-      "why": "ITA string #73 ('Standard', freed by hiding Preset Film) -> 'Inf'"
+      "new": "49 4e 46 00 00 00 00 00 00 00 00 00",
+      "why": "ITA string #73 ('Standard', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
     },
     {
       "section": "ndata",
@@ -495,15 +495,15 @@
       "section": "ndata",
       "offset": "0x87e0c",
       "old": "0426043204350442043e043f04350440043504340430044704300000",
-      "new": "0053006e0061007000200046006f0063007500730000000000000000",
-      "why": "RUS string #72 ('\u0426\u0432\u0435\u0442\u043e\u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0430', freed by hiding Preset Film) -> 'Snap Focus'"
+      "new": "00 53 00 6e 00 61 00 70 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "why": "RUS string #72 ('\u0426\u0432\u0435\u0442\u043e\u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0430', freed by hiding Preset Film) -> 'Snap' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
     },
     {
       "section": "ndata",
       "offset": "0x87e28",
       "old": "044104420430043d0434043004400442043d0430044f0000",
-      "new": "0049006e0066000000000000000000000000000000000000",
-      "why": "RUS string #73 ('\u0441\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u043d\u0430\u044f', freed by hiding Preset Film) -> 'Inf'"
+      "new": "00 49 00 4e 00 46 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "why": "RUS string #73 ('\u0441\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u043d\u0430\u044f', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
     },
     {
       "section": "ndata",
