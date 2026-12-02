@@ -538,4 +538,5 @@ not on ISO**:
      opcode (true raw);
   3. a pedestal added after the correction, if the hardware has such a
      stage.
-  Not yet investigated in code.
+- **Resolved:** option 2, decoded and built as patches 14–16. See
+  `notes/vignetting.md`.

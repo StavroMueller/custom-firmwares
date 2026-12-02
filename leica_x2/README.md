@@ -11,6 +11,8 @@ checks and rebuilds it. **Nothing has been flashed to a camera yet.**
 | `patches/` | ready-to-try patch files for `x2upd patch`, untested on a camera; `src/` holds assembly for patches with new code |
 | `notes/` | what the code does: `autofocus.md`, `image.md` (DNG too), `speed.md` (hardware too), `x-vario.md` (the X Vario compared), `dng-sample.md` (a real DNG, measured), `raw-nr.md`, `autofocus-sequence.md`, `saving.md`, `code-space.md`, `black-level.md`, `auto-iso.md`, `menu.md`, `snap-focus.md`, `dng-only.md`, `dng-metadata.md`, `update-trigger.md`, `flash-path.md` (what an update writes, and the brick risk), `card-and-battery.md` |
 | `tools/make_dngmeta.py` | builds the DNG-metadata patch: Artist, Copyright, BaselineExposure, and NoiseProfile/ForwardMatrix once measured (needs keystone) |
+| `tools/make_vignette.py` | turns the camera's lens-shading table into the DNG FixVignetteRadial opcodes of patch 16, or fits it to lens-cap frames (`--measure`) |
+| `tools/emucheck.py` | runs a built `.upd`'s DNG-tag and shading code in an ARM emulator and checks the result (needs unicorn) |
 | `tools/dngcheck.py` | measures a DNG: format, black and white tags, black clipping, raw noise smoothing; run it before and after a patch (needs numpy) |
 | `tools/x2upd/` | reads, checks, patches and rebuilds `.upd` files |
 | `tools/tests/` | tests on a made-up `.upd` (`python3 -m unittest discover -s tests -t .` from `tools/`) |

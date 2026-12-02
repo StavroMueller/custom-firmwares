@@ -1,0 +1,20 @@
+{
+  "firmware": "X2-1.100",
+  "note": "True raw: no in-camera lens shading on the data. Pair with 16 (the same correction as a DNG opcode) and 15 (pedestal + BlackLevel). notes/vignetting.md",
+  "patches": [
+    {
+      "section": "main",
+      "offset": "0x186bac",
+      "old": "00 02 00 1a",
+      "new": "00 02 00 ea",
+      "why": "SHADING2 builder 0x186B70: always take its own 'off' path (bne -> b 0x1873B4). It then sends the zeroed struct to 0x5E1B4, which writes 0 to 0xF0113704 (bit 0 = SHADING2 enable, read back at 0x69D78), as stock does at 0x1238B0/0x2EB128. The raw keeps no position-dependent gain, so black is flat"
+    },
+    {
+      "section": "main",
+      "offset": "0x18abe4",
+      "old": "04 00 00 1a",
+      "new": "04 00 00 ea",
+      "why": "SHADING1 setter 0x18AB90: always take its 'off' path (bne -> b 0x18ABFC), 0x5D174(0) -> 0xF0113504 = 0 (bits 0-1 = SHADING1 enable, read back at 0x69D50). Stock already takes this path unless [[0x5FDA3CC0]+0x354] == 0x10; this makes it unconditional"
+    }
+  ]
+}

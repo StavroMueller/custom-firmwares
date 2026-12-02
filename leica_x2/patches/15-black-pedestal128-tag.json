@@ -1,0 +1,69 @@
+{
+  "firmware": "X2-1.100",
+  "note": "Pedestal 128 (as 05b) plus BlackLevel 135.6 in the raw SubIFD. Needs the dump gate (gate.json, 09 or 09b) and patch 14 (else black is not flat). notes/vignetting.md",
+  "patches": [
+    {
+      "section": "main",
+      "offset": "0x1805a8",
+      "old": "020051e1",
+      "new": "021c51e2",
+      "why": "develop path: channel offsets = black x 4 - 512 (pedestal 128; black x 4 is 800 normally, so 288)"
+    },
+    {
+      "section": "main",
+      "offset": "0x1805ac",
+      "old": "0210a081",
+      "new": "0010a043",
+      "why": "develop path: floor at 0 if black is below the pedestal (a factory raw mode sets black to 0)"
+    },
+    {
+      "section": "main",
+      "offset": "0x1a37ec",
+      "old": "c82fa0e3",
+      "new": "122ea0e3",
+      "why": "WB-offset hook 0x1a37ec: 800 -> 288 (= 800 - 4 x 128)"
+    },
+    {
+      "section": "main",
+      "offset": "0x1a37f4",
+      "old": "c82fa0e3",
+      "new": "122ea0e3",
+      "why": "WB-offset hook 0x1a37f4: 800 -> 288 (= 800 - 4 x 128)"
+    },
+    {
+      "section": "main",
+      "offset": "0x1a37fc",
+      "old": "c82fa0e3",
+      "new": "122ea0e3",
+      "why": "WB-offset hook 0x1a37fc: 800 -> 288 (= 800 - 4 x 128)"
+    },
+    {
+      "section": "main",
+      "offset": "0x1a3804",
+      "old": "c82fa0e3",
+      "new": "122ea0e3",
+      "why": "WB-offset hook 0x1a3804: 800 -> 288 (= 800 - 4 x 128)"
+    },
+    {
+      "section": "main",
+      "offset": "0x24033c",
+      "old": "7d 2f 82 e2",
+      "new": "76 2f 82 e2",
+      "why": "raw SubIFD: register wrapper 0x243854 in BlackLevel's slot (+0x1d8, idx 0x75) instead of BayerGreenSplit's (+0x1f4); as patch 04"
+    },
+    {
+      "section": "main",
+      "offset": "0x238760",
+      "old": "00 30 a0 e3",
+      "new": "e6 66 f9 ea",
+      "why": "that wrapper's only handler: b 0x92300 (r0 = tag record, passes through)"
+    },
+    {
+      "section": "main",
+      "offset": "0x92300",
+      "old": "90 08 9f e5 8a 06 00 eb 8c 18 9f e5 8c 08 9f e5 87 06 00 eb 88 18 9f e5 88 08 9f e5 84 06 00 eb 84 18 9f e5 80 08 9f e5 81 06 00 eb 7c 18 9f e5 78 08 9f e5 7e 06 00 eb",
+      "new": "08 30 90 e5 18 20 9f e5 00 20 d2 e5 14 10 8f e2 00 00 52 e3 08 10 81 12 03 00 91 e8 03 00 83 e8 1e ff 2f e1 42 01 db 5f 4c 05 00 00 0a 00 00 00 00 00 00 00 01 00 00 00",
+      "why": "BlackLevel handler (src/15-blacklevel-pedestal128.s): RATIONAL 1356/10, or 0/1 when the long-exposure dark frame is enabled"
+    }
+  ]
+}
