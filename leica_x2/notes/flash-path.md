@@ -32,8 +32,16 @@ marked UNVERIFIED.
     `0x221F9C(0)`, then `0x221D68(0)`, the load and write. If that fails:
     `0x26E1E0(3)` ("BAD FIRMWARE").
   - Other events: nothing.
-- Which physical keys send 0xCB47/48/49 is UNVERIFIED. The screen code has
-  the text "PRESS MENU/SET KEY" (`0x472504`).
+- Which physical keys send 0xCB47/48/49 is not decoded. On the camera
+  (user, 2026-12-02), **down** moves NO → YES and the **centre (MENU/SET)**
+  button confirms. The screen code has the text "PRESS MENU/SET KEY"
+  (`0x472504`).
+- **Blind recovery** (screen dark): put a known-good `.upd` on the card, hold
+  INFO at power-on for a few seconds, press **down once**, then **centre**,
+  and wait for the restart. The selection logic doesn't depend on the
+  display: NO is set at entry (`0x2C2F90`), each 0xCB47/0xCB48 toggles it
+  (`0x2C325C`), and 0xCB49 confirms (`0x2C2FD4`). Press down only once: a
+  second press toggles back to NO, which is the safe outcome.
 - **Battery on this path:** only `0x2AB848`'s gate, `0x235DE0(0)`: reading
   > 50 (`0x235E10`). This path has **no** ≥ 80 check.
 
