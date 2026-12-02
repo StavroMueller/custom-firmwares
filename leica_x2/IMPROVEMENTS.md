@@ -55,6 +55,13 @@ basis of a patch. **Nothing here has run on a camera.**
   - **Step 6** fixes that (per-shot dark-frame state) and adds `17`, a
     debug record in every DNG (`tools/dbgread.py`). See
     `notes/vignetting.md`.
+  - **Step 6 build:** 00 + 10 + 03 + 01 + 02 + 06 + gate + 14 + 15 + 16
+    + 17. The AF and auto ISO sites were re-decoded before folding them in:
+    - `02`'s literal (0x15DCC8) is the one window W at all three of its
+      loads (0x15D7C0, 0x15D81C, 0x15D830);
+    - `06`'s handheld limit 0x13482C is reached only through 0x126F14,
+      which has 14 callers (auto ISO, P-mode programs, flash). All of them
+      now treat 1/60 as the handheld limit.
 - **A per-ISO pedestal isn't needed.** Black is constant across ISO once
   the shading is out of the way.
 - **Step 2, `03-raw-nr-off` (on top of step 1), works:**
