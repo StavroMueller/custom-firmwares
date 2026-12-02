@@ -10,7 +10,8 @@ firmware's own functions:
   for each aperture bin, and once with Leica's table damaged: the list must
   parse to exactly the tag's byte count (as Adobe's dng_opcode_list::Parse
   requires), with Leica's WarpRectilinear unchanged;
-- BlackLevel wrapper 0x243854 (patch 15), with the dark-frame byte clear and set;
+- BlackLevel wrapper 0x243854 (patch 15), with and without a dark frame this shot;
+- patch 17's registration stub (from 0x23F81C) and its UserComment wrapper;
 - the SHADING2 builder 0x186B70(1) and SHADING1 setter 0x18AB90(1), in the
   state that turns them on in stock firmware, and compares with stock.
 
@@ -27,7 +28,8 @@ from x2upd import upd  # noqa: E402
 
 try:
     from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_ARM, Uc
-    from unicorn.arm_const import UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_SP
+    from unicorn.arm_const import (UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2,
+                                   UC_ARM_REG_R3, UC_ARM_REG_SP)
 except ImportError:
     sys.exit("emucheck needs unicorn: pip install unicorn")
 
@@ -126,11 +128,40 @@ def check_blacklevel(main):
     out = []
     for dark in (0, 1):
         mu = machine(main)
-        mu.mem_write(0x5FDB0142, bytes([dark]))
+        mu.mem_write(0x5FDB0142, b"\x01")                 # enable byte: 1 in normal shooting
+        w32(mu, 0x5FDA5238 + 0x80, dark)                   # this shot's dark-frame state
         call(mu, 0x243854, REC_BL, 0x5FE15470, CTX)
         out.append(struct.unpack("<2I", mu.mem_read(r32(mu, REC_BL + 8), 8)))
-    print(f"  BlackLevel: {out[0][0]}/{out[0][1]}; with the dark frame enabled {out[1][0]}/{out[1][1]}")
+    print(f"  BlackLevel: {out[0][0]}/{out[0][1]}; when the shot ran a dark frame {out[1][0]}/{out[1][1]}")
     return out
+
+
+def check_debug(main):
+    """Patch 17: the registration stub, then the UserComment wrapper."""
+    if main[0x23F81C:0x23F820] == bytes.fromhex("7d0100ea"):
+        print("  debug record: not in this build")
+        return True
+    mu = machine(main)
+    mu.reg_write(UC_ARM_REG_R3, 0x5FC00000)
+    mu.emu_start(0x23F81C, 0x23FE18, count=100)
+    wrapper = r32(mu, 0x5FC00000 + 0x4C8 + 4 * 0x15)
+    vals = {0x5FDA52B8: 1, 0x5FDA5380: 4000000, 0x5FDA5388: 100, 0x5FDA5390: 29,
+            0xF0113704: 0, 0xF01134C0: 288, 0xF0113494: 0x2000100}
+    for a, v in vals.items():
+        w32(mu, a, v)
+    mu.mem_write(0x5FDB0142, b"\x01")
+    mu.mem_write(0x5FE00308, b"\xff")
+    w32(mu, 0x5FDFC560, SHOT)
+    w32(mu, SHOT + 4, 28)
+    w32(mu, SHOT + 8, 100)
+    call(mu, wrapper, 0x4F3F64, 0x5FE15470, CTX)
+    rec = bytes(mu.mem_read(r32(mu, 0x4F3F64 + 8), r32(mu, 0x4F3F64 + 4)))
+    import dbgread
+    fields = dbgread.decode(rec)
+    good = (fields is not None and fields["dark_this_shot"] == 1 and fields["exposure_us"] == 4000000
+            and fields["exif_f10"] == 28 and fields["wb_offset"] == 288 and fields["enable_byte"] == 1)
+    print(f"  debug record via slot 0x15 -> {wrapper:#x}: {rec[:24]!r}...  {'ok' if good else 'FAIL'}")
+    return good
 
 
 def check_shading(main):
@@ -157,6 +188,7 @@ def main():
     print(sys.argv[1])
     ok = check_opcodes(built)
     check_blacklevel(built)
+    ok &= check_debug(built)
     s2, s1 = check_shading(built)
     print(f"  shading enables after turning on: SHADING2 0x704 = {s2:#x}, SHADING1 0x504 = {s1:#x}")
     if len(sys.argv) > 2:

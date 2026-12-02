@@ -163,3 +163,49 @@ highlights, which clip earlier. A single BlackLevel can't describe it.
 - **The BlackLevel of 135.6** is from shading-on frames. Frame-to-frame
   drift is about ±1 DN; at ISO 3200 and above the mean is skewed by hot
   pixels, while the median stays at 134.6.
+
+## Step 5 on the camera (L4630170–173, 2026-12-02)
+
+- **Black is flat.** At ISO 100 every corner, edge and the centre read 136
+  (median), against 135 → 191 with shading on. At ISO 3200 it reads
+  136–140. Patch 14 works on the camera.
+- **OpcodeList3 is as designed.** Count 2, Leica's WarpRectilinear
+  unchanged, and FixVignetteRadial with the f/2.8 coefficients (L170–172)
+  and the f/3.2 ones (L173). The tag is 256 bytes and parses to exactly 256.
+- **BlackLevel was written as 0/1 in every file: a bug in 15's condition.**
+  - Byte 0x5FDB0142 is **1 in normal shooting**, so it is not "a dark frame
+    is on".
+  - Whether a shot gets a dark frame is decided per shot:
+    - 0x2E0414 needs that byte == 1 and the mode byte [0x5FE00308] != 0
+      (all four writers set 0xFF, "auto");
+    - auto then runs 0x13EC18: exposure (state +0x148) > a limit from
+      table 0x424B28. The limit is 15 s up to ISO 961, then 8, 4, 2 and
+      1 s at higher ISO; a second column, 26/30/40, is UNVERIFIED as
+      sensor temperature.
+  - This matches the earlier long exposures: 15 s at ISO 400 is not over
+    15 s, so there was no dark frame.
+  - Step 6 tests capture state [0x5FDA5238+0x80], the per-shot result
+    (0x1257EC, 0x123008).
+- **The bright frames (L172 f/2.8, L173 f/3.2) were not evenly lit.**
+  - Their four corners differ by up to 40%. With the opcode applied, the
+    corner/centre ratio goes 0.44 → 0.62 and 0.50 → 0.65.
+  - So they can't show whether Leica's correction is complete.
+  - The opcode equals the camera's own correction by construction; whether
+    that correction is full, and whether it can be improved, needs an even
+    flat field (a diffuser over the lens, pointed at an overcast sky).
+
+## Patch 17: a debug record in every DNG
+
+- **What it writes.** EXIF UserComment (0x9286, 126 bytes at 0x5FE167FC)
+  holds 14 runtime values as hex text, read by `tools/dbgread.py`. Fields:
+  - the dark-frame enable byte, its mode, and the per-shot state;
+  - exposure, ISO and real aperture from the capture state;
+  - the shot info's EXIF aperture and ISO;
+  - the SHADING1/2 enables, the WB offset and gains;
+  - [0x5FDFBE18].
+- **How it is wired.** The registration stub sits at the end of the DNG
+  EXIF block: 0x23F81C `b 0x23FE18` → `b 0x92520`, which stores the
+  wrapper in slot 0x15 and continues.
+- **Safety.** No new file I/O: the DNG writer emits the tag like any other.
+  It only reads RAM and registers that stock code already reads.
+- **Checked** by emulation (`tools/emucheck.py`).

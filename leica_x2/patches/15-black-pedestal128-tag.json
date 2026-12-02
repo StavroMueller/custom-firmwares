@@ -62,8 +62,8 @@
       "section": "main",
       "offset": "0x92300",
       "old": "90 08 9f e5 8a 06 00 eb 8c 18 9f e5 8c 08 9f e5 87 06 00 eb 88 18 9f e5 88 08 9f e5 84 06 00 eb 84 18 9f e5 80 08 9f e5 81 06 00 eb 7c 18 9f e5 78 08 9f e5 7e 06 00 eb",
-      "new": "08 30 90 e5 18 20 9f e5 00 20 d2 e5 14 10 8f e2 00 00 52 e3 08 10 81 12 03 00 91 e8 03 00 83 e8 1e ff 2f e1 42 01 db 5f 4c 05 00 00 0a 00 00 00 00 00 00 00 01 00 00 00",
-      "why": "BlackLevel handler (src/15-blacklevel-pedestal128.s): RATIONAL 1356/10, or 0/1 when the long-exposure dark frame is enabled"
+      "new": "08 30 90 e5 18 20 9f e5 80 20 92 e5 14 10 8f e2 00 00 52 e3 08 10 81 12 03 00 91 e8 03 00 83 e8 1e ff 2f e1 38 52 da 5f 4c 05 00 00 0a 00 00 00 00 00 00 00 01 00 00 00",
+      "why": "BlackLevel handler (src/15-blacklevel-pedestal128.s): RATIONAL 1356/10, or 0/1 when this shot ran a dark frame"
     }
   ]
 }

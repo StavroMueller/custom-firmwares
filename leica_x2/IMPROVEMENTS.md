@@ -48,7 +48,13 @@ basis of a patch. **Nothing here has run on a camera.**
     FixVignetteRadial, chosen per shot by aperture, next to Leica's
     colour-fringe warp.
   - Checked by byte accounting and by running the patched code in an
-    emulator (`tools/emucheck.py`); not yet shot.
+    emulator (`tools/emucheck.py`).
+  - **Step 5 shot (L4630170–173):** black is flat at 136 and the opcodes
+    are correct. BlackLevel came out 0, because 15 tested a byte that is
+    always 1.
+  - **Step 6** fixes that (per-shot dark-frame state) and adds `17`, a
+    debug record in every DNG (`tools/dbgread.py`). See
+    `notes/vignetting.md`.
 - **A per-ISO pedestal isn't needed.** Black is constant across ISO once
   the shading is out of the way.
 - **Step 2, `03-raw-nr-off` (on top of step 1), works:**
