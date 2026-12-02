@@ -51,3 +51,28 @@ re-checked by hand (marked "by hand").
   strokes would look worse than the stock 2-px ones.
 - The cheapest next evidence is a macro photo of menu text on the LCD, to
   see the panel's pixel grid.
+
+## The LCD signal, decoded (subagent; key values re-checked by hand)
+
+- **Device 1 = the LCD.** Active area 1920 clocks × 240 lines, starting at
+  x = 278 and y = 17 (tables `0x41D014`/`0x41D078`/`0x41D0DC`/`0x41D140`,
+  by hand). The x offset is read only through `0x100DE8` (16 callers, all
+  window setup, by hand).
+  - The 720×480 values are only the UI's coordinate system.
+  - The LCD line runs at 54 MHz, 3432 × 525 (subagent).
+- **The OSD layers (2 and 5)** map 640 → 1920 with ratio 1024·640/1920 =
+  341, i.e. 3 clocks per OSD pixel, and 480 → 240 at exactly 2:1. The ratio
+  arithmetic is at `0x10191C`–`0x10192C`, by hand.
+  - There is no filter or nearest-neighbour bit (none found).
+  - The OSD ratio is independent of the video layers.
+- **The panel SPI init script is at `0x4EC08C`** (80 entries, interpreter
+  `0x108ABC`). The controller is not identified.
+- **Theory (UNVERIFIED).** If the panel is 960 dots × 240 (230k) at 2
+  clocks per dot:
+  - Leica's 2×-doubled font pixel = 6 clocks = one RGB triad.
+  - x = 278 is 2 mod 6, so every font pixel straddles two triads. That
+    matches the photo: uneven stroke widths horizontally, clean rows
+    vertically.
+- **Test patches `18-test-lcd-xoffset-*`** change only the device-1 x offset.
+  Sync timing is untouched, so the worst case is a picture shifted by a dot
+  or two. Each test build differs from step 7 in one word only.
