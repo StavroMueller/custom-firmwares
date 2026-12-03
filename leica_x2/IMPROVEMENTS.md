@@ -9,6 +9,23 @@ Firmware 1.1 (`DVR=X2-1.100`), Leica's last X2 release. Goal: better
 **CONFIRMED** = read in the code; **UNVERIFIED** = inferred, and never the
 basis of a patch. **Nothing here has run on a camera.**
 
+## The keeper build (2026-12-03)
+
+`firmware/keeper/X2-1_100.upd`, built from:
+
+```
+00-canary 10-dng-only 03-raw-nr-off 01-af-shorter-waits 02-af-final-drive-wait
+06-autoiso-raise-iso-at-1-60 11b-autoiso-slowest-and-max 09b-snap-focus-menu
+14-raw-shading-off 15-black-pedestal128-tag 16-vignette-opcode
+```
+
+- `09b` carries the dump gate that 15 and 16 need.
+- It is step 7 minus `17`, the debug record: 345 bytes differ, all of them
+  17's.
+- Checks: `info` (all sums ok), `textcheck` (all characters proven) and
+  `emucheck` (all ok) pass.
+- If an `18-test-lcd-xoffset-*` test proves crisper, add that one file.
+
 ## Proven on the camera (2026-12-01)
 
 - **The update route works on a camera already running 1.1.** Steps:
