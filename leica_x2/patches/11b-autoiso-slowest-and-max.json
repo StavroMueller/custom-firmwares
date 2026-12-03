@@ -1,0 +1,446 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {
+      "section": "main",
+      "offset": "0x46e750",
+      "old": "05000000",
+      "new": "06000000",
+      "why": "Max ISO menu position 0 -> ISO id 6 (800); was 5 (400). Table read by 0x24ff78 / 0x24ffcc"
+    },
+    {
+      "section": "main",
+      "offset": "0x46e758",
+      "old": "06000000",
+      "new": "07000000",
+      "why": "Max ISO menu position 1 -> id 7 (1600)"
+    },
+    {
+      "section": "main",
+      "offset": "0x46e760",
+      "old": "07000000",
+      "new": "08000000",
+      "why": "Max ISO menu position 2 -> id 8 (3200)"
+    },
+    {
+      "section": "main",
+      "offset": "0x46e768",
+      "old": "08000000",
+      "new": "09000000",
+      "why": "Max ISO menu position 3 -> id 9 (6400)"
+    },
+    {
+      "section": "main",
+      "offset": "0x46e770",
+      "old": "09000000",
+      "new": "1e000000",
+      "why": "Max ISO menu position 4 -> id 30 (12500), the id manual ISO uses (0x46e720); 0x129398 maps it to sens 13282 (table 0x4224d4)"
+    },
+    {
+      "section": "main",
+      "offset": "0x47ff18",
+      "old": "1d000000",
+      "new": "11000000",
+      "why": "Max ISO item 0 label: string #29 ('400') -> #17 ('800', the manual ISO menu's string, same in every language)"
+    },
+    {
+      "section": "main",
+      "offset": "0x47ff34",
+      "old": "1e000000",
+      "new": "12000000",
+      "why": "Max ISO item 1 label: #30 -> #18 ('1600')"
+    },
+    {
+      "section": "main",
+      "offset": "0x47ff50",
+      "old": "1f000000",
+      "new": "13000000",
+      "why": "Max ISO item 2 label: #31 -> #19 ('3200')"
+    },
+    {
+      "section": "main",
+      "offset": "0x47ff6c",
+      "old": "20000000",
+      "new": "14000000",
+      "why": "Max ISO item 3 label: #32 -> #20 ('6400')"
+    },
+    {
+      "section": "main",
+      "offset": "0x47ff88",
+      "old": "21000000",
+      "new": "15000000",
+      "why": "Max ISO item 4 label: #33 -> #21 ('12500')"
+    },
+    {
+      "section": "main",
+      "offset": "0x42297c",
+      "old": "f1190000",
+      "new": "e2330000",
+      "why": "Auto ISO program line (type 3), segment 1 ISO cap: sens 6641 (ISO 6400) -> 13282 (ISO 12500); 0x12bba4-0x12bbf0 reads it, then clamps to the user's Max ISO (0x12ce30)"
+    },
+    {
+      "section": "main",
+      "offset": "0x42299c",
+      "old": "f1190000",
+      "new": "e2330000",
+      "why": "Same program line, segment 2 (ISO-raise segment) cap 6641 -> 13282"
+    },
+    {
+      "section": "main",
+      "offset": "0x4229bc",
+      "old": "f1190000",
+      "new": "e2330000",
+      "why": "Same program line, segment 3 (slowest-speed segment) cap 6641 -> 13282"
+    },
+    {
+      "section": "main",
+      "offset": "0xa7c80",
+      "old": "f0452de90050a0e10140a0e10260a0e10370a0e11ca09de59eedffeb0010a0e1588a9fe5005088e50020a0e3508a9fe5002088e50112a0e1488a9fe5001088e50010a0e3408a9fe5001088e53c8a9fe5001098e50112c1e3308a9fe5001088e5b8801fe5001098e5242a9fe5021001e0",
+      "new": "5f0000001f00000000000000000000000000000000000000000000004c0000002000000000000000000000000000000000000000000000004d0000001900000000000000000000000000000000000000000000004e0000001a0000000000000000000000000000000000000000000000",
+      "why": "Slowest Speed options moved here (never-called function 0xa7c80-0xa7e40, no branch/pointer/literal refs): 1/250 (#31, new id 0x5f), 1/125 (#32), 1/60 (#25), 1/30 (#26)"
+    },
+    {
+      "section": "main",
+      "offset": "0xa7cf0",
+      "old": "202a9fe5021081e1d0801fe5001088e5d0801fe5001098e5042a9fe5021001e0",
+      "new": "0300000000000000020000000000000000000000000000000100000000000000",
+      "why": "Slowest Speed position -> stored key (was 0x46e738 = 0,1,2): 1/250=3, 1/125=2, 1/60=0, 1/30=1"
+    },
+    {
+      "section": "main",
+      "offset": "0xa7d10",
+      "old": "002a9fe5021081e1e8801fe5001088e5f4899fe5001098e50116c1e3e8899fe5",
+      "new": "000000001a410000010000003582000002000000401f000003000000a00f0000",
+      "why": "stored key -> floor in us (was 0x46e420): 0=1/60, 1=1/30, 2=1/125 (was 1/8), 3=1/250. Keys stay within the 2-bit field (mask 0x180 in packing table 0x47d3a8)"
+    },
+    {
+      "section": "main",
+      "offset": "0x47dd80",
+      "old": "03000000",
+      "new": "04000000",
+      "why": "Slowest Speed page 0x47dd78: option count 3 -> 4"
+    },
+    {
+      "section": "main",
+      "offset": "0x47dd84",
+      "old": "dcdd4700",
+      "new": "807c0a00",
+      "why": "Slowest Speed page: options at 0xa7c80 (old array 0x47dddc can't grow: 'mfmaxIsomenu' follows)"
+    },
+    {
+      "section": "main",
+      "offset": "0x2506e4",
+      "old": "38e74600",
+      "new": "f07c0a00",
+      "why": "literal for setter 0x24fe90 / getter 0x24feec: index table 0x46e738 -> 0xa7cf0"
+    },
+    {
+      "section": "main",
+      "offset": "0x24f880",
+      "old": "20e44600",
+      "new": "107d0a00",
+      "why": "literal for 0x24f29c (key -> us): table 0x46e420 -> 0xa7d10"
+    },
+    {
+      "section": "main",
+      "offset": "0x24fe94",
+      "old": "0320a0e3",
+      "new": "0420a0e3",
+      "why": "table length passed to the generic lookup: 3 -> 4 (0x24fe94)"
+    },
+    {
+      "section": "main",
+      "offset": "0x24fef4",
+      "old": "0320a0e3",
+      "new": "0420a0e3",
+      "why": "table length passed to the generic lookup: 3 -> 4 (0x24fef4)"
+    },
+    {
+      "section": "main",
+      "offset": "0x24f2a0",
+      "old": "0320a0e3",
+      "new": "0420a0e3",
+      "why": "table length passed to the generic lookup: 3 -> 4 (0x24f2a0)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x16a98",
+      "old": "312f333000000000",
+      "new": "312f363000000000",
+      "why": "JPN string #25: '1/30' -> '1/60' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x16aa0",
+      "old": "312f313500000000",
+      "new": "312f333000000000",
+      "why": "JPN string #26: '1/15' -> '1/30' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x16abc",
+      "old": "3136303000000000",
+      "new": "312f323530000000",
+      "why": "JPN string #31: '1600' -> '1/250' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x16ac4",
+      "old": "3332303000000000",
+      "new": "312f313235000000",
+      "why": "JPN string #32: '3200' -> '1/125' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x202a8",
+      "old": "312f333000000000",
+      "new": "312f363000000000",
+      "why": "ENG string #25: '1/30' -> '1/60' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x202b0",
+      "old": "312f313500000000",
+      "new": "312f333000000000",
+      "why": "ENG string #26: '1/15' -> '1/30' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x202cc",
+      "old": "3136303000000000",
+      "new": "312f323530000000",
+      "why": "ENG string #31: '1600' -> '1/250' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x202d4",
+      "old": "3332303000000000",
+      "new": "312f313235000000",
+      "why": "ENG string #32: '3200' -> '1/125' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x29aa0",
+      "old": "312f333000000000",
+      "new": "312f363000000000",
+      "why": "FRA string #25: '1/30' -> '1/60' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x29aa8",
+      "old": "312f313500000000",
+      "new": "312f333000000000",
+      "why": "FRA string #26: '1/15' -> '1/30' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x29ac4",
+      "old": "3136303000000000",
+      "new": "312f323530000000",
+      "why": "FRA string #31: '1600' -> '1/250' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x29acc",
+      "old": "3332303000000000",
+      "new": "312f313235000000",
+      "why": "FRA string #32: '3200' -> '1/125' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x334a8",
+      "old": "312f333000000000",
+      "new": "312f363000000000",
+      "why": "DEU string #25: '1/30' -> '1/60' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x334b0",
+      "old": "312f313500000000",
+      "new": "312f333000000000",
+      "why": "DEU string #26: '1/15' -> '1/30' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x334cc",
+      "old": "3136303000000000",
+      "new": "312f323530000000",
+      "why": "DEU string #31: '1600' -> '1/250' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x334d4",
+      "old": "3332303000000000",
+      "new": "312f313235000000",
+      "why": "DEU string #32: '3200' -> '1/125' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x3cea8",
+      "old": "312f333000000000",
+      "new": "312f363000000000",
+      "why": "ESP string #25: '1/30' -> '1/60' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x3ceb0",
+      "old": "312f313500000000",
+      "new": "312f333000000000",
+      "why": "ESP string #26: '1/15' -> '1/30' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x3cecc",
+      "old": "3136303000000000",
+      "new": "312f323530000000",
+      "why": "ESP string #31: '1600' -> '1/250' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x3ced4",
+      "old": "3332303000000000",
+      "new": "312f313235000000",
+      "why": "ESP string #32: '3200' -> '1/125' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x4f4ec",
+      "old": "0031002f0033003000000000",
+      "new": "0031002f0036003000000000",
+      "why": "CHS string #25: '1/30' -> '1/60' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x4f4f8",
+      "old": "0031002f0031003500000000",
+      "new": "0031002f0033003000000000",
+      "why": "CHS string #26: '1/15' -> '1/30' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x4f528",
+      "old": "003100360030003000000000",
+      "new": "0031002f0032003500300000",
+      "why": "CHS string #31: '1600' -> '1/250' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x4f534",
+      "old": "003300320030003000000000",
+      "new": "0031002f0031003200350000",
+      "why": "CHS string #32: '3200' -> '1/125' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x62af4",
+      "old": "0031002f0033003000000000",
+      "new": "0031002f0036003000000000",
+      "why": "CHT string #25: '1/30' -> '1/60' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x62b00",
+      "old": "0031002f0031003500000000",
+      "new": "0031002f0033003000000000",
+      "why": "CHT string #26: '1/15' -> '1/30' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x62b30",
+      "old": "003100360030003000000000",
+      "new": "0031002f0032003500300000",
+      "why": "CHT string #31: '1600' -> '1/250' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x62b3c",
+      "old": "003300320030003000000000",
+      "new": "0031002f0031003200350000",
+      "why": "CHT string #32: '3200' -> '1/125' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x73920",
+      "old": "0031002f0033003000000000",
+      "new": "0031002f0036003000000000",
+      "why": "KOR string #25: '1/30' -> '1/60' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x7392c",
+      "old": "0031002f0031003500000000",
+      "new": "0031002f0033003000000000",
+      "why": "KOR string #26: '1/15' -> '1/30' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x73964",
+      "old": "003100360030003000000000",
+      "new": "0031002f0032003500300000",
+      "why": "KOR string #31: '1600' -> '1/250' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x73970",
+      "old": "003300320030003000000000",
+      "new": "0031002f0031003200350000",
+      "why": "KOR string #32: '3200' -> '1/125' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x7d49c",
+      "old": "312f333000000000",
+      "new": "312f363000000000",
+      "why": "ITA string #25: '1/30' -> '1/60' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x7d4a4",
+      "old": "312f313500000000",
+      "new": "312f333000000000",
+      "why": "ITA string #26: '1/15' -> '1/30' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x7d4c0",
+      "old": "3136303000000000",
+      "new": "312f323530000000",
+      "why": "ITA string #31: '1600' -> '1/250' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x7d4c8",
+      "old": "3332303000000000",
+      "new": "312f313235000000",
+      "why": "ITA string #32: '3200' -> '1/125' (ascii, slot 8 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x87b58",
+      "old": "0031002f0033003000000000",
+      "new": "0031002f0036003000000000",
+      "why": "RUS string #25: '1/30' -> '1/60' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x87b64",
+      "old": "0031002f0031003500000000",
+      "new": "0031002f0033003000000000",
+      "why": "RUS string #26: '1/15' -> '1/30' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x87b9c",
+      "old": "003100360030003000000000",
+      "new": "0031002f0032003500300000",
+      "why": "RUS string #31: '1600' -> '1/250' (utf-16-be, slot 12 B)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x87ba8",
+      "old": "003300320030003000000000",
+      "new": "0031002f0031003200350000",
+      "why": "RUS string #32: '3200' -> '1/125' (utf-16-be, slot 12 B)"
+    }
+  ]
+}

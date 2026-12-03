@@ -1,0 +1,537 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {
+      "section": "main",
+      "offset": "0x941b4",
+      "old": "04 80 2d e5 f4 80 9f e5",
+      "new": "00 00 a0 e3 1e ff 2f e1",
+      "why": "reclaim the factory ISP register dump: its gate returns 0, so none of its 7 guarded callers runs it (notes/code-space.md)"
+    },
+    {
+      "section": "main",
+      "offset": "0x91eec",
+      "old": "04 e0 2d e5",
+      "new": "1e ff 2f e1",
+      "why": "reclaim the factory ISP register dump: a stray call returns at once"
+    },
+    {
+      "section": "main",
+      "offset": "0x92dcc",
+      "old": "580a9fe5d70300eb541a9fe5cc031fe5fd570ceb0028a0e14228a0e10210a0e1e0031fe59bde01eb381a9fe5380a9fe5cc0300eb341a9fe5f8031fe5f2570ceb0028a0e14228a0e10210a0e10c041fe590de01eb181a9fe5180a9fe5c10300eb141a9fe524041fe5e7570ceb0028a0e14228a0e10210a0e138041fe585de01ebf8199fe5f8099fe5b60300ebf4199fe5f0099fe5b30300ebec199fe55c041fe5d9570ceb0028a0e14228a0e10210a0e170041fe577de01ebd0199fe5d0099fe5a80300ebcc199fe5",
+      "new": "10402de9430d03eb010050e31400001a88409fe50040d4e5050054e30040a0837c108fe2044191e7000054e30100a0030b00000a0100a0e36c050aeb010050e30100a0130600001a3bec00eb0410a0e1c80f01eb0010a0e10000a0e3fae800eb0000a0e31080bde830109fe50000d1e5050050e30000a0833c108fe20000d1e71eff2fe1050051e31eff2f812e208fe20120d2e704309fe50020c3e51eff2fe1257fdb5fc409000000000000e8030000dc05000088130000a0860100030001020405010203000405",
+      "why": "snap code, menu getter/setter and tables (source 09b-snap-focus-menu.s): full-press snap at the distance chosen in the menu; Off = normal AF"
+    },
+    {
+      "section": "main",
+      "offset": "0x92e94",
+      "old": "88041fe5ce570ceb0028a0e14228a0e10210a0e19c041fe56cde01ebb0199fe5b0099fe59d0300ebac199fe5b4041fe5c3570ceb0028a0e14228a0e10210a0e1c8041fe561de01eb90199fe590099fe5920300eb8c199fe5e0041fe5b8570ceb0028a0e14228a0e10210a0e1f4041fe556de01eb70199fe56c099fe5870300eb68199fe50c051fe5ad570ceb0028a0e14228a0e10210a0e120051fe54bde01eb4c199fe54c099fe5",
+      "new": "6c0000003e00000000000000000000000000000000000000000000006d0000004a00000000000000000000000000000000000000000000006e0000004c00000000000000000000000000000000000000000000006f0000004d0000000000000000000000000000000000000000000000700000004b000000000000000000000000000000000000000000000002010000490000000000000000000000000000000000000000000000",
+      "why": "snap distance options: Off (#62, existing), 1 m (#74), 1.5 m (#76), 2.5 m (#77), 5 m (#75), Inf (#73); ids 0x6c-0x70 from the removed NR options, 0x102 free"
+    },
+    {
+      "section": "main",
+      "offset": "0x47e6fc",
+      "old": "05000000",
+      "new": "06000000",
+      "why": "orphan NR option page 0x47e6f4: 5 -> 6 options"
+    },
+    {
+      "section": "main",
+      "offset": "0x47e700",
+      "old": "44014800",
+      "new": "942e0900",
+      "why": "orphan NR option page: items -> snap options at 0x92e94"
+    },
+    {
+      "section": "main",
+      "offset": "0x47e710",
+      "old": "c4633200",
+      "new": "342e0900",
+      "why": "orphan NR option page: getter 0x3263c4 (always 0) -> snap getter 0x92e34"
+    },
+    {
+      "section": "main",
+      "offset": "0x47e714",
+      "old": "c8673200",
+      "new": "502e0900",
+      "why": "orphan NR option page: setter 0x3267c8 -> snap setter 0x92e50"
+    },
+    {
+      "section": "main",
+      "offset": "0x251d48",
+      "old": "04802de5",
+      "new": "1eff2fe1",
+      "why": "stub 0x251d48 (stored a constant 0 in 0x5fdb7f25, which nothing reads) -> bx lr, so film-preset applies don't clear the snap setting"
+    },
+    {
+      "section": "main",
+      "offset": "0x141bc0",
+      "old": "c75100eb",
+      "new": "8144fdeb",
+      "why": "AF decision call (0x141bb4) -> snap code at 0x92dcc"
+    },
+    {
+      "section": "main",
+      "offset": "0x47dce0",
+      "old": "26000000",
+      "new": "22000000",
+      "why": "main menu count 38 -> 34: 5 JPEG-look rows hidden (as patch 08), Snap Focus added"
+    },
+    {
+      "section": "main",
+      "offset": "0x480e80",
+      "old": "3f010000010000000000000008000000a4e54700000000000000000040010000070000000000000008000000f4e5470000000000000000004101000017000000000000000900000008dd4700000000000000000042010000310000000000000008000000cce5470000000000000000004301000039000000000000000800000054e647000000000000000000440100003c0000000000000008000000b4e847000000000000000000450100003f000000000000000800000014e9470000000000000000004601000045000000000000000800000074e947000000000000000000470100004800000000000000080000007ce64700000000000000000048010000530000000000000008000000a4e64700000000000000000049010000590000000000000008000000cce7470000000000000000004a0100005f0000000000000008000000cce6470000000000000000004c01000065000000000000000800000074ec470000000000000000004d010000660000000000000008000000d4e9470000000000000000004e0100006900000000000000080000001ce7470000000000000000004f0100006f000000000000000800000044e7470000000000000000005101000075000000000000000d00000034ea470000000000000000005201000076000000000000000d00000094ea47000000000000000000500100008a0000000000000008000000a4e74700000000000000000053010000770000000000000008000000f4ea47000000000000000000540100007a000000000000000800000084ed47000000000000000000550100007f0000000000000009000000a4f0470000000000000000005601000082000000000000000900000068e047000000000000000000570100008b0000000000000008000000aced470000000000000000005801000090000000000000000800000054eb4700000000000000000059010000930000000000000008000000b4eb470000000000000000005a0100009600000000000000080000007ce1470000000000000000005b0100009c0000000000000008000000a8e2470000000000000000005c010000a10000000000000008000000fcec470000000000000000005d010000a5000000000000000900000040de470000000000000000005e010000b0000000000000000800000054e8470000000000000000005f010000bb000000000000000800000014ec4700000000000000000060010000bc0000000000000008000000d4ed4700000000000000000061010000eb000000000000000900000000000000000000000000000062010000c00000000000000009000000e4ef4700000000000000000063010000c300000000000000090000005cee4700000000000000000064010000c4000000000000000000000000000000000000000000000065010000c5000000000000000900000030e047000000000000000000",
+      "new": "3f010000010000000000000008000000a4e54700000000000000000040010000070000000000000008000000f4e5470000000000000000004101000017000000000000000900000008dd4700000000000000000042010000310000000000000008000000cce5470000000000000000004301000039000000000000000800000054e647000000000000000000440100003c0000000000000008000000b4e847000000000000000000450100003f000000000000000800000014e9470000000000000000004601000045000000000000000800000074e9470000000000000000004b010000480000000000000008000000f4e6470000000000000000004c01000065000000000000000800000074ec470000000000000000004d010000660000000000000008000000d4e9470000000000000000004e0100006900000000000000080000001ce7470000000000000000004f0100006f000000000000000800000044e7470000000000000000005101000075000000000000000d00000034ea470000000000000000005201000076000000000000000d00000094ea47000000000000000000500100008a0000000000000008000000a4e74700000000000000000053010000770000000000000008000000f4ea47000000000000000000540100007a000000000000000800000084ed47000000000000000000550100007f0000000000000009000000a4f0470000000000000000005601000082000000000000000900000068e047000000000000000000570100008b0000000000000008000000aced470000000000000000005801000090000000000000000800000054eb470000000000000000005a0100009600000000000000080000007ce1470000000000000000005b0100009c0000000000000008000000a8e2470000000000000000005c010000a10000000000000008000000fcec470000000000000000005d010000a5000000000000000900000040de470000000000000000005e010000b0000000000000000800000054e8470000000000000000005f010000bb000000000000000800000014ec4700000000000000000060010000bc0000000000000008000000d4ed4700000000000000000061010000eb000000000000000900000000000000000000000000000062010000c00000000000000009000000e4ef4700000000000000000063010000c300000000000000090000005cee4700000000000000000064010000c4000000000000000000000000000000000000000000000065010000c5000000000000000900000030e047000000000000000000470100004800000000000000080000007ce64700000000000000000048010000530000000000000008000000a4e64700000000000000000049010000590000000000000008000000cce7470000000000000000004a0100005f0000000000000008000000cce647000000000000000000",
+      "why": "main menu items: Snap Focus (id 0x14b, Leica's removed row id; label #72; child 0x47e6f4) after Image Stabilization; hidden rows past the count"
+    },
+    {
+      "section": "main",
+      "offset": "0x46fa30",
+      "old": "00000000000000000100000000000000030000000000000008000000000000000a000000000000000b000000000000000c000000000000000d000000000000000e000000000000000f0000000000000010000000000000001100000000000000120000000000000013000000000000001400000000000000150000000000000017000000000000001800000000000000160000000000000019000000000000001a000000000000001b000000000000001c000000000000001d000000000000001e000000000000001f0000000000000020000000000000002300000000000000260000000000000027000000000000002b000000000000002c000000000000002d000000000000002e000000000000002f00000000000000310000000000000032000000000000003300000000000000",
+      "new": "00000000000000000100000000000000030000000000000008000000000000000a000000000000000b000000000000000c000000000000000d000000000000003400000000000000120000000000000013000000000000001400000000000000150000000000000017000000000000001800000000000000160000000000000019000000000000001a000000000000001b000000000000001c000000000000001d000000000000001e0000000000000020000000000000002300000000000000260000000000000027000000000000002b000000000000002c000000000000002d000000000000002e000000000000002f000000000000003100000000000000320000000000000033000000000000000e000000000000000f0000000000000010000000000000001100000000000000",
+      "why": "row -> menu-function table in step; Snap Focus gets unused code 0x34 (only 0x17, 0x2b, 0x2e are special)"
+    },
+    {
+      "section": "main",
+      "offset": "0x24f928",
+      "old": "2620a0e3",
+      "new": "2220a0e3",
+      "why": "row-table length 38 -> 34"
+    },
+    {
+      "section": "main",
+      "offset": "0x24f974",
+      "old": "2620a0e3",
+      "new": "2220a0e3",
+      "why": "row-table length 38 -> 34"
+    },
+    {
+      "section": "main",
+      "offset": "0x24f9ac",
+      "old": "2620a0e3",
+      "new": "2220a0e3",
+      "why": "row-table length 38 -> 34"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x16bf4",
+      "old": "83748342838b8380914991f000000000",
+      "new": "53 6e 61 70 00 00 00 00 00 00 00 00 00 00 00 00",
+      "why": "JPN string #72 ('\u0083t\u0083B\u0083\u008b\u0083\u0080\u0091I\u0091\u00f0', freed by hiding Preset Film) -> 'Snap' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x16c04",
+      "old": "95578f8000000000",
+      "new": "49 4e 46 00 00 00 00 00",
+      "why": "JPN string #73 ('\u0095W\u008f\u0080', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x16c0c",
+      "old": "5669766964000000",
+      "new": "31206d0000000000",
+      "why": "JPN string #74 ('Vivid', freed by hiding Preset Film) -> '1 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x16c14",
+      "old": "4e61747572616c00",
+      "new": "35206d0000000000",
+      "why": "JPN string #75 ('Natural', freed by hiding Preset Film) -> '5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x16c1c",
+      "old": "94928d954e61747572616c00",
+      "new": "312e35206d00000000000000",
+      "why": "JPN string #76 ('\u0094\u0092\u008d\u0095Natural', freed by hiding Preset Film) -> '1.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x16c28",
+      "old": "94928d954869676820436f6e7472617374000000",
+      "new": "322e35206d000000000000000000000000000000",
+      "why": "JPN string #77 ('\u0094\u0092\u008d\u0095High Contrast', freed by hiding Preset Film) -> '2.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x20430",
+      "old": "5072657365742046696c6d00",
+      "new": "536e617020466f6375730000",
+      "why": "ENG string #72 ('Preset Film', freed by hiding Preset Film) -> 'Snap Focus'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x2043c",
+      "old": "5374616e6461726400000000",
+      "new": "49 4e 46 00 00 00 00 00 00 00 00 00",
+      "why": "ENG string #73 ('Standard', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x20448",
+      "old": "5669766964000000",
+      "new": "31206d0000000000",
+      "why": "ENG string #74 ('Vivid', freed by hiding Preset Film) -> '1 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x20450",
+      "old": "4e61747572616c00",
+      "new": "35206d0000000000",
+      "why": "ENG string #75 ('Natural', freed by hiding Preset Film) -> '5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x20458",
+      "old": "422657204e61747572616c00",
+      "new": "312e35206d00000000000000",
+      "why": "ENG string #76 ('B&W Natural', freed by hiding Preset Film) -> '1.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x20464",
+      "old": "422657204869676820436f6e7472617374000000",
+      "new": "322e35206d000000000000000000000000000000",
+      "why": "ENG string #77 ('B&W High Contrast', freed by hiding Preset Film) -> '2.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x29c60",
+      "old": "506172616de974726167652046696c6d00000000",
+      "new": "536e617020466f63757300000000000000000000",
+      "why": "FRA string #72 ('Param\u00e9trage Film', freed by hiding Preset Film) -> 'Snap Focus'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x29c74",
+      "old": "5374616e6461726400000000",
+      "new": "49 4e 46 00 00 00 00 00 00 00 00 00",
+      "why": "FRA string #73 ('Standard', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x29c80",
+      "old": "c9636c6174616e7400000000",
+      "new": "31206d000000000000000000",
+      "why": "FRA string #74 ('\u00c9clatant', freed by hiding Preset Film) -> '1 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x29c8c",
+      "old": "4e61747572656c00",
+      "new": "35206d0000000000",
+      "why": "FRA string #75 ('Naturel', freed by hiding Preset Film) -> '5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x29c94",
+      "old": "4e657442206e61747572656c00000000",
+      "new": "312e35206d0000000000000000000000",
+      "why": "FRA string #76 ('NetB naturel', freed by hiding Preset Film) -> '1.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x29ca4",
+      "old": "4e65744220636f6e74722e20e96c6576e9000000",
+      "new": "322e35206d000000000000000000000000000000",
+      "why": "FRA string #77 ('NetB contr. \u00e9lev\u00e9', freed by hiding Preset Film) -> '2.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x33640",
+      "old": "46696c6d2d566f7265696e7374656c6c756e6700",
+      "new": "536e617020466f63757300000000000000000000",
+      "why": "DEU string #72 ('Film-Voreinstellung', freed by hiding Preset Film) -> 'Snap Focus'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x33654",
+      "old": "5374616e6461726400000000",
+      "new": "49 4e 46 00 00 00 00 00 00 00 00 00",
+      "why": "DEU string #73 ('Standard', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x33660",
+      "old": "4c6562656e64696700000000",
+      "new": "31206d000000000000000000",
+      "why": "DEU string #74 ('Lebendig', freed by hiding Preset Film) -> '1 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x3366c",
+      "old": "4e6174fc726c696368000000",
+      "new": "35206d000000000000000000",
+      "why": "DEU string #75 ('Nat\u00fcrlich', freed by hiding Preset Film) -> '5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x33678",
+      "old": "532f57204e6174fc726c696368000000",
+      "new": "312e35206d0000000000000000000000",
+      "why": "DEU string #76 ('S/W Nat\u00fcrlich', freed by hiding Preset Film) -> '1.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x33688",
+      "old": "532f5720486f682e204b6f6e74722e00",
+      "new": "322e35206d0000000000000000000000",
+      "why": "DEU string #77 ('S/W Hoh. Kontr.', freed by hiding Preset Film) -> '2.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x3d038",
+      "old": "50656ced63756c61207072652d616a757374616461000000",
+      "new": "536e617020466f6375730000000000000000000000000000",
+      "why": "ESP string #72 ('Pel\u00edcula pre-ajustada', freed by hiding Preset Film) -> 'Snap Focus'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x3d050",
+      "old": "457374e16e64617200000000",
+      "new": "49 4e 46 00 00 00 00 00 00 00 00 00",
+      "why": "ESP string #73 ('Est\u00e1ndar', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x3d05c",
+      "old": "436f6c6f726573207669766f73000000",
+      "new": "31206d00000000000000000000000000",
+      "why": "ESP string #74 ('Colores vivos', freed by hiding Preset Film) -> '1 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x3d06c",
+      "old": "4e61747572616c00",
+      "new": "35206d0000000000",
+      "why": "ESP string #75 ('Natural', freed by hiding Preset Film) -> '5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x3d074",
+      "old": "422f4e204e61747572616c00",
+      "new": "312e35206d00000000000000",
+      "why": "ESP string #76 ('B/N Natural', freed by hiding Preset Film) -> '1.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x3d080",
+      "old": "422f4e20436f6e747261737465000000",
+      "new": "322e35206d0000000000000000000000",
+      "why": "ESP string #77 ('B/N Contraste', freed by hiding Preset Film) -> '2.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x4f678",
+      "old": "98848bbe80f672476a215f0f00000000",
+      "new": "0053006e006100700000000000000000",
+      "why": "CHS string #72 ('\u9884\u8bbe\u80f6\u7247\u6a21\u5f0f', freed by hiding Preset Film) -> 'Snap'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x4f688",
+      "old": "680751c600000000",
+      "new": "00 49 00 4e 00 46 00 00",
+      "why": "CHS string #73 ('\u6807\u51c6', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x4f690",
+      "old": "9c9c827300000000",
+      "new": "00310020006d0000",
+      "why": "CHS string #74 ('\u9c9c\u8273', freed by hiding Preset Film) -> '1 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x4f698",
+      "old": "81ea713600000000",
+      "new": "00350020006d0000",
+      "why": "CHS string #75 ('\u81ea\u7136', freed by hiding Preset Film) -> '5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x4f6a0",
+      "old": "9ed1767d81ea71366a215f0f00000000",
+      "new": "0031002e00350020006d000000000000",
+      "why": "CHS string #76 ('\u9ed1\u767d\u81ea\u7136\u6a21\u5f0f', freed by hiding Preset Film) -> '1.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x4f6b0",
+      "old": "9ed1767d9ad85bf900000000",
+      "new": "0032002e00350020006d0000",
+      "why": "CHS string #77 ('\u9ed1\u767d\u9ad8\u5bf9', freed by hiding Preset Film) -> '2.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x62ca4",
+      "old": "76f8724798a8683c00000000",
+      "new": "0053006e0061007000000000",
+      "why": "CHT string #72 ('\u76f8\u7247\u98a8\u683c', freed by hiding Preset Film) -> 'Snap'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x62cb0",
+      "old": "6a196e9600000000",
+      "new": "00 49 00 4e 00 46 00 00",
+      "why": "CHT string #73 ('\u6a19\u6e96', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x62cb8",
+      "old": "8c549e9700000000",
+      "new": "00310020006d0000",
+      "why": "CHT string #74 ('\u8c54\u9e97', freed by hiding Preset Film) -> '1 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x62cc0",
+      "old": "81ea713600000000",
+      "new": "00350020006d0000",
+      "why": "CHT string #75 ('\u81ea\u7136', freed by hiding Preset Film) -> '5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x62cc8",
+      "old": "9ed1767d002f81ea71360000",
+      "new": "0031002e00350020006d0000",
+      "why": "CHT string #76 ('\u9ed1\u767d/\u81ea\u7136', freed by hiding Preset Film) -> '1.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x62cd4",
+      "old": "9ed1767d002f9ad85c0d6bd400000000",
+      "new": "0032002e00350020006d000000000000",
+      "why": "CHT string #77 ('\u9ed1\u767d/\u9ad8\u5c0d\u6bd4', freed by hiding Preset Film) -> '2.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x73ae0",
+      "old": "d544b9840020c124c8150000",
+      "new": "0053006e0061007000000000",
+      "why": "KOR string #72 ('\ud544\ub984 \uc124\uc815', freed by hiding Preset Film) -> 'Snap'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x73aec",
+      "old": "d45cc90000000000",
+      "new": "00 49 00 4e 00 46 00 00",
+      "why": "KOR string #73 ('\ud45c\uc900', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x73af4",
+      "old": "c0ddb3d9ac100000",
+      "new": "00310020006d0000",
+      "why": "KOR string #74 ('\uc0dd\ub3d9\uac10', freed by hiding Preset Film) -> '1 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x73afc",
+      "old": "c790c5f0c2a4b7ecc6c00000",
+      "new": "00350020006d000000000000",
+      "why": "KOR string #75 ('\uc790\uc5f0\uc2a4\ub7ec\uc6c0', freed by hiding Preset Film) -> '5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x73b08",
+      "old": "c790c5f00020d751bc310000",
+      "new": "0031002e00350020006d0000",
+      "why": "KOR string #76 ('\uc790\uc5f0 \ud751\ubc31', freed by hiding Preset Film) -> '1.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x73b14",
+      "old": "acbdc8700020d751bc310000",
+      "new": "0032002e00350020006d0000",
+      "why": "KOR string #77 ('\uacbd\uc870 \ud751\ubc31', freed by hiding Preset Film) -> '2.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x7d62c",
+      "old": "47657374696f6e652070656c6c69636f6c610000",
+      "new": "536e617020466f63757300000000000000000000",
+      "why": "ITA string #72 ('Gestione pellicola', freed by hiding Preset Film) -> 'Snap Focus'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x7d640",
+      "old": "5374616e6461726400000000",
+      "new": "49 4e 46 00 00 00 00 00 00 00 00 00",
+      "why": "ITA string #73 ('Standard', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x7d64c",
+      "old": "5669766964000000",
+      "new": "31206d0000000000",
+      "why": "ITA string #74 ('Vivid', freed by hiding Preset Film) -> '1 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x7d654",
+      "old": "4e61747572616c00",
+      "new": "35206d0000000000",
+      "why": "ITA string #75 ('Natural', freed by hiding Preset Film) -> '5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x7d65c",
+      "old": "42265720436c617373696300",
+      "new": "312e35206d00000000000000",
+      "why": "ITA string #76 ('B&W Classic', freed by hiding Preset Film) -> '1.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x7d668",
+      "old": "42265720436f6e74726173746f000000",
+      "new": "322e35206d0000000000000000000000",
+      "why": "ITA string #77 ('B&W Contrasto', freed by hiding Preset Film) -> '2.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x87e0c",
+      "old": "0426043204350442043e043f04350440043504340430044704300000",
+      "new": "00 53 00 6e 00 61 00 70 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "why": "RUS string #72 ('\u0426\u0432\u0435\u0442\u043e\u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0430', freed by hiding Preset Film) -> 'Snap' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x87e28",
+      "old": "044104420430043d0434043004400442043d0430044f0000",
+      "new": "00 49 00 4e 00 46 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "why": "RUS string #73 ('\u0441\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u043d\u0430\u044f', freed by hiding Preset Film) -> 'INF' (characters checked: every one is used in this language's stock strings, notes/menu.md)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x87e40",
+      "old": "0436043804320430044f0000",
+      "new": "00310020006d000000000000",
+      "why": "RUS string #74 ('\u0436\u0438\u0432\u0430\u044f', freed by hiding Preset Film) -> '1 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x87e4c",
+      "old": "043d04300442044304400430043b044c043d0430044f0000",
+      "new": "00350020006d000000000000000000000000000000000000",
+      "why": "RUS string #75 ('\u043d\u0430\u0442\u0443\u0440\u0430\u043b\u044c\u043d\u0430\u044f', freed by hiding Preset Film) -> '5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x87e64",
+      "old": "0447002f04310020043d04300442044304400430043b044c043d0430044f0000",
+      "new": "0031002e00350020006d00000000000000000000000000000000000000000000",
+      "why": "RUS string #76 ('\u0447/\u0431 \u043d\u0430\u0442\u0443\u0440\u0430\u043b\u044c\u043d\u0430\u044f', freed by hiding Preset Film) -> '1.5 m'"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x87e84",
+      "old": "0447002f04310020043a043e043d04420440043004410442043d0430044f0000",
+      "new": "0032002e00350020006d00000000000000000000000000000000000000000000",
+      "why": "RUS string #77 ('\u0447/\u0431 \u043a\u043e\u043d\u0442\u0440\u0430\u0441\u0442\u043d\u0430\u044f', freed by hiding Preset Film) -> '2.5 m'"
+    }
+  ]
+}

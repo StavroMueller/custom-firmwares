@@ -1,0 +1,7 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {"section": "main", "offset": "0x15dcc8", "old": "10270000", "new": "b80b0000",
+     "why": "AF final drive: the frame-aligned wait before the peak-3 move (0x15d798, used at 0x1416bc/0x141714) 10 ms -> 3 ms. It waits until 10 ms past a frame-timed point (0x15d798 reads the live-view rate), so this shifts the final move's frame alignment; less certain than 01"}
+  ]
+}

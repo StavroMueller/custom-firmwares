@@ -1,0 +1,33 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {
+      "section": "main",
+      "offset": "0x941b4",
+      "old": "04 80 2d e5 f4 80 9f e5",
+      "new": "00 00 a0 e3 1e ff 2f e1",
+      "why": "reclaim the factory ISP register dump: its gate returns 0, so none of its 7 guarded callers runs it (notes/code-space.md)"
+    },
+    {
+      "section": "main",
+      "offset": "0x91eec",
+      "old": "04 e0 2d e5",
+      "new": "1e ff 2f e1",
+      "why": "reclaim the factory ISP register dump: a stray call returns at once"
+    },
+    {
+      "section": "main",
+      "offset": "0x91ef0",
+      "old": "18 1b 9f e5 18 0b 9f e5 b6 5b 0c eb 00 28 a0 e1 42 28 a0 e1 02 10 a0 e1 04 0b 9f e5 54 e2 01 eb 00 1b 9f e5 f0 04 a0 e3 85 07 00 eb f8 1a 9f e5 f4 0a 9f e5 82 07 00 eb f0 1a 9f e5 f0 0a 9f e5 7f 07 00 eb ec 1a 9f e5",
+      "new": "10 40 2d e9 fa 10 03 eb 01 00 50 e3 0b 00 00 1a 01 00 a0 e3 2c 09 0a eb 01 00 50 e3 01 00 a0 13 06 00 00 1a fb ef 00 eb 14 10 9f e5 88 13 01 eb 00 10 a0 e1 00 00 a0 e3 ba ec 00 eb 00 00 a0 e3 10 80 bd e8 c4 09 00 00",
+      "why": "full-press snap code (72 bytes, in the reclaimed register-dump space): runs the original AF decision; if AF would run and the shutter is already fully down (0x3143bc(1), which Leica's own S2 sequence reads as 'still held'), drives the lens to 2500 mm via 0xd6d44/0xcd218 as 0x161740 does, and skips AF. Source: notes/snap-focus.md"
+    },
+    {
+      "section": "main",
+      "offset": "0x141bc0",
+      "old": "c7 51 00 eb",
+      "new": "ca 40 fd eb",
+      "why": "full-press snap hook: 0x141bb4 calls the snap code instead of the AF decision 0x1562e4"
+    }
+  ]
+}

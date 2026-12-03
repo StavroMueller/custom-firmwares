@@ -1,0 +1,47 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {
+      "section": "main",
+      "offset": "0x1805a8",
+      "old": "020051e1",
+      "new": "011c51e2",
+      "why": "develop path: channel offsets = black x 4 - 256, so black lands at 64 in 12 bits (black x 4 is 800 normally; the old 4095 cap cannot trigger)"
+    },
+    {
+      "section": "main",
+      "offset": "0x1805ac",
+      "old": "0210a081",
+      "new": "0010a043",
+      "why": "develop path: floor at 0 if black is below 64 (a factory raw mode sets black to 0)"
+    },
+    {
+      "section": "main",
+      "offset": "0x1a37ec",
+      "old": "c82fa0e3",
+      "new": "222ea0e3",
+      "why": "WB-offset hook 0x1a37ec: 800 -> 544 (= 800 - 4 x 64)"
+    },
+    {
+      "section": "main",
+      "offset": "0x1a37f4",
+      "old": "c82fa0e3",
+      "new": "222ea0e3",
+      "why": "WB-offset hook 0x1a37f4: 800 -> 544 (= 800 - 4 x 64)"
+    },
+    {
+      "section": "main",
+      "offset": "0x1a37fc",
+      "old": "c82fa0e3",
+      "new": "222ea0e3",
+      "why": "WB-offset hook 0x1a37fc: 800 -> 544 (= 800 - 4 x 64)"
+    },
+    {
+      "section": "main",
+      "offset": "0x1a3804",
+      "old": "c82fa0e3",
+      "new": "222ea0e3",
+      "why": "WB-offset hook 0x1a3804: 800 -> 544 (= 800 - 4 x 64)"
+    }
+  ]
+}
