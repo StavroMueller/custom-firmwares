@@ -12,6 +12,7 @@ stock OS, then possibly a replacement OS. Nothing has run on hardware yet.
 | `tools/tests/` | tests for `as3k` against a simulated updater (`python3 -m unittest discover -s tests -t .` from `tools/`) |
 | `tools/fetch_archive.sh` | re-downloads and extracts the archive.org discs into `archive/` |
 | `tools/extract_iso.py` | ISO 9660 extractor used by the fetch script (needs `pycdlib`) |
+| `vim/` | vim-style editor: portable engine, SmartApplet, terminal front end ([README](vim/README.md)) |
 | `archive/` | **gitignored.** The extracted discs: original 1998–2003 OS source |
 
 ## Status
@@ -26,7 +27,9 @@ stock OS, then possibly a replacement OS. Nothing has run on hardware yet.
 - **Open question:** whether System 3 (the 2005 OS that added loadable
   SmartApplets) loads betawise `.OS3KApp` files. The source discs predate
   System 3; its binaries are inside the unopened ASM 2.3 InstallShield cabs.
-- **Written, not yet run on hardware:** `as3k`, the read-only dump tool.
+- **Written, not yet run on hardware:** `as3k`, the read-only dump tool, and
+  `vim/`, a vim-style editor SmartApplet. The applet is tested on an
+  emulated 68000 against a fake OS that encodes the NEO's applet ABI.
 
 ## Getting the source discs
 
@@ -77,9 +80,10 @@ is unknown.
    write anything.
 3. **Hello world from RAM.** m68k-elf-gcc build linked for RAM, loaded with
    SEND_BLOCK + EXECUTE. Drives the LCD and keyboard directly.
-4. **Applet path.** Either a betawise `.OS3KApp` on System 3 (if the open
-   question resolves yes), or our own image flashed as an "applet" at
-   0x420030, signature last, sectors 0–3 never touched.
+4. **Applet path.** Either a `.OS3KApp` on System 3 (if the open question
+   resolves yes; `vim/` is ready for that test), or our own image flashed
+   as an "applet" at 0x420030, signature last, sectors 0–3 never touched.
+   The vim engine needs no OS, so it can move to either.
 5. **Emulator bench.** Get MAME's `asma3k` past its early-boot hang and fix
    its LCD geometry, so OS work can be tested off-device.
 6. **Replacement OS.** Written fresh against our docs, shipped as an

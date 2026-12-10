@@ -8,6 +8,8 @@ fiio_m3_pro/themes/tui-only/
 
 # AlphaSmart 3000: archive.org discs (third-party copyrighted; re-fetch with tools/fetch_archive.sh)
 alphasmart_3000/archive/
+alphasmart_3000/vim/build/
+alphasmart_3000/vim/applet/build/
 
 # Python
 __pycache__/
