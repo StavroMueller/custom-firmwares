@@ -1,0 +1,18 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {"section": "main", "offset": "0x46e750", "old": "05000000", "new": "06000000", "why": "Max ISO menu position 0 -> ISO id 6 (800); was 5 (400). Table read by 0x24ff78 / 0x24ffcc"},
+    {"section": "main", "offset": "0x46e758", "old": "06000000", "new": "07000000", "why": "Max ISO menu position 1 -> id 7 (1600)"},
+    {"section": "main", "offset": "0x46e760", "old": "07000000", "new": "08000000", "why": "Max ISO menu position 2 -> id 8 (3200)"},
+    {"section": "main", "offset": "0x46e768", "old": "08000000", "new": "09000000", "why": "Max ISO menu position 3 -> id 9 (6400)"},
+    {"section": "main", "offset": "0x46e770", "old": "09000000", "new": "1e000000", "why": "Max ISO menu position 4 -> id 30 (12500), the id manual ISO uses (0x46e720); 0x129398 maps it to sens 13282 (table 0x4224d4)"},
+    {"section": "main", "offset": "0x47ff18", "old": "1d000000", "new": "11000000", "why": "Max ISO item 0 label: string #29 ('400') -> #17 ('800', the manual ISO menu's string, same in every language)"},
+    {"section": "main", "offset": "0x47ff34", "old": "1e000000", "new": "12000000", "why": "Max ISO item 1 label: #30 -> #18 ('1600')"},
+    {"section": "main", "offset": "0x47ff50", "old": "1f000000", "new": "13000000", "why": "Max ISO item 2 label: #31 -> #19 ('3200')"},
+    {"section": "main", "offset": "0x47ff6c", "old": "20000000", "new": "14000000", "why": "Max ISO item 3 label: #32 -> #20 ('6400')"},
+    {"section": "main", "offset": "0x47ff88", "old": "21000000", "new": "15000000", "why": "Max ISO item 4 label: #33 -> #21 ('12500')"},
+    {"section": "main", "offset": "0x42297c", "old": "f1190000", "new": "e2330000", "why": "Auto ISO program line (type 3), segment 1 ISO cap: sens 6641 (ISO 6400) -> 13282 (ISO 12500); 0x12bba4-0x12bbf0 reads it, then clamps to the user's Max ISO (0x12ce30)"},
+    {"section": "main", "offset": "0x42299c", "old": "f1190000", "new": "e2330000", "why": "Same program line, segment 2 (ISO-raise segment) cap 6641 -> 13282"},
+    {"section": "main", "offset": "0x4229bc", "old": "f1190000", "new": "e2330000", "why": "Same program line, segment 3 (slowest-speed segment) cap 6641 -> 13282"}
+  ]
+}

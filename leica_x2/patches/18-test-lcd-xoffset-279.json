@@ -1,0 +1,13 @@
+{
+  "firmware": "X2-1.100",
+  "note": "TEST: LCD picture start (device 1 x offset, table 0x41D014, read only via 0x100DE8) 278 -> 279 clocks, to align Leica's 2x font pixels (6 clocks) with the panel's RGB triads. Sync timing untouched. notes/ui-font.md",
+  "patches": [
+    {
+      "section": "main",
+      "offset": "0x41d018",
+      "old": "16 01 00 00",
+      "new": "17 01 00 00",
+      "why": "LCD (device 1) active-area x offset 278 -> 279 clocks; every layer's window start shifts by +1 clocks, nothing else"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {"section": "main", "offset": "0x125da8", "old": "0800000a", "new": "080000ea",
+     "why": "raw Bayer NR: never schedule the in-place multi-scale passes (beq -> b at 0x125da8), so the capture job's pass list (+0xF8) and level (+0xF4) stay 0 and 0x2eb1cc skips 0x112240; DNGs keep sensor noise. Also affects JPEGs (YUV-stage NR unchanged)"}
+  ]
+}

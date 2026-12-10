@@ -1,0 +1,9 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {"section": "main", "offset": "0x24033c", "old": "7d2f82e2", "new": "762f82e2",
+     "why": "raw SubIFD: register the BayerGreenSplit wrapper (0x243854) in BlackLevel's slot (+0x1d8, idx 0x75) instead of +0x1f4; add r2,r2,#0x1f4 -> #0x1d8. BayerGreenSplit (always 0, the DNG default) is no longer written"},
+    {"section": "main", "offset": "0x238760", "old": "0030a0e3083090e50000a0e3000083e51eff2fe1", "new": "083090e50000a0e30110a0e3030083e81eff2fe1",
+     "why": "that wrapper's only handler now writes RATIONAL 0/1 (ldr r3,[r0,#8]; mov r0,#0; mov r1,#1; stm r3,{r0,r1}; bx lr): BlackLevel = 0, the same black converters assume today. Proves the tag path with no image change; set mov r0,#P only together with a pedestal"}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {"section": "main", "offset": "0x14fa10", "old": "10270000", "new": "b80b0000",
+     "why": "AF: settle waits before the final focus move (0x14f640, 0x14f658) 10 ms -> 3 ms"},
+    {"section": "main", "offset": "0x142120", "old": "10270000", "new": "b80b0000",
+     "why": "AF: settle waits in the second focus routine (0x1416d8, 0x141730, 0x14174c) 10 ms -> 3 ms"},
+    {"section": "main", "offset": "0xcd55c", "old": "10270000", "new": "88130000",
+     "why": "focus motor: wait after reversing direction (0xcd380, 0xccc3c) 10 ms -> 5 ms"}
+  ]
+}

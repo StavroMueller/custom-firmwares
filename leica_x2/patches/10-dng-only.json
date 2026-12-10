@@ -1,0 +1,19 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {
+      "section": "main",
+      "offset": "0x46e4f8",
+      "old": "02 00 00 00",
+      "new": "01 00 00 00",
+      "why": "Compression option 3 raw mode 2 -> 1 (DNG only). Table 0x46E4E0 (stride 8) is read by the setter 0x24FAC4 via 0x24ED50; mode 1 is handled by the save paths: single shot 0x3111A4 (quality type 6), 0x33601C -> 0x2DF520 -> DNG save 0x2DEE58, no JPEG second pass (0x2E9D6C needs 2); continuous 0x2E2068 / 0x2E4C74 skip the JPEG. The entry's second word (1) is what the metadata reverse lookup 0x24EDE8 (0x239C44) returns for mode 1, same as DNG+JPEG"
+    },
+    {
+      "section": "main",
+      "offset": "0x47f754",
+      "old": "0b 00 00 00",
+      "new": "0c 00 00 00",
+      "why": "Compression option 3 label: string #11 'DNG + JPG fine' -> #12 'DNG' (present in all 10 language tables)"
+    }
+  ]
+}

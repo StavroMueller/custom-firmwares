@@ -1,0 +1,159 @@
+{
+  "firmware": "X2-1.100",
+  "patches": [
+    {
+      "section": "main",
+      "offset": "0x46e424",
+      "old": "35820000",
+      "new": "1a410000",
+      "why": "Slowest Speed choice 0: 1/30 -> 1/60 (33333 -> 16666 us; table 0x46e420, read via 0x24f880)"
+    },
+    {
+      "section": "main",
+      "offset": "0x46e42c",
+      "old": "6a040100",
+      "new": "35820000",
+      "why": "Slowest Speed choice 1: 1/15 -> 1/30 (66666 -> 33333 us; table 0x46e420, read via 0x24f880)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x16a98",
+      "old": "312f333000",
+      "new": "312f363000",
+      "why": "JPN string #25: '1/30' -> '1/60' (ascii, slot 8 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x16aa0",
+      "old": "312f313500",
+      "new": "312f333000",
+      "why": "JPN string #26: '1/15' -> '1/30' (ascii, slot 8 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x202a8",
+      "old": "312f333000",
+      "new": "312f363000",
+      "why": "ENG string #25: '1/30' -> '1/60' (ascii, slot 8 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x202b0",
+      "old": "312f313500",
+      "new": "312f333000",
+      "why": "ENG string #26: '1/15' -> '1/30' (ascii, slot 8 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x29aa0",
+      "old": "312f333000",
+      "new": "312f363000",
+      "why": "FRA string #25: '1/30' -> '1/60' (ascii, slot 8 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x29aa8",
+      "old": "312f313500",
+      "new": "312f333000",
+      "why": "FRA string #26: '1/15' -> '1/30' (ascii, slot 8 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x334a8",
+      "old": "312f333000",
+      "new": "312f363000",
+      "why": "DEU string #25: '1/30' -> '1/60' (ascii, slot 8 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x334b0",
+      "old": "312f313500",
+      "new": "312f333000",
+      "why": "DEU string #26: '1/15' -> '1/30' (ascii, slot 8 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x3cea8",
+      "old": "312f333000",
+      "new": "312f363000",
+      "why": "ESP string #25: '1/30' -> '1/60' (ascii, slot 8 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x3ceb0",
+      "old": "312f313500",
+      "new": "312f333000",
+      "why": "ESP string #26: '1/15' -> '1/30' (ascii, slot 8 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x4f4ec",
+      "old": "0031002f003300300000",
+      "new": "0031002f003600300000",
+      "why": "CHS string #25: '1/30' -> '1/60' (utf-16-be, slot 12 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x4f4f8",
+      "old": "0031002f003100350000",
+      "new": "0031002f003300300000",
+      "why": "CHS string #26: '1/15' -> '1/30' (utf-16-be, slot 12 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x62af4",
+      "old": "0031002f003300300000",
+      "new": "0031002f003600300000",
+      "why": "CHT string #25: '1/30' -> '1/60' (utf-16-be, slot 12 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x62b00",
+      "old": "0031002f003100350000",
+      "new": "0031002f003300300000",
+      "why": "CHT string #26: '1/15' -> '1/30' (utf-16-be, slot 12 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x73920",
+      "old": "0031002f003300300000",
+      "new": "0031002f003600300000",
+      "why": "KOR string #25: '1/30' -> '1/60' (utf-16-be, slot 12 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x7392c",
+      "old": "0031002f003100350000",
+      "new": "0031002f003300300000",
+      "why": "KOR string #26: '1/15' -> '1/30' (utf-16-be, slot 12 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x7d49c",
+      "old": "312f333000",
+      "new": "312f363000",
+      "why": "ITA string #25: '1/30' -> '1/60' (ascii, slot 8 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x7d4a4",
+      "old": "312f313500",
+      "new": "312f333000",
+      "why": "ITA string #26: '1/15' -> '1/30' (ascii, slot 8 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x87b58",
+      "old": "0031002f003300300000",
+      "new": "0031002f003600300000",
+      "why": "RUS string #25: '1/30' -> '1/60' (utf-16-be, slot 12 bytes)"
+    },
+    {
+      "section": "ndata",
+      "offset": "0x87b64",
+      "old": "0031002f003100350000",
+      "new": "0031002f003300300000",
+      "why": "RUS string #26: '1/15' -> '1/30' (utf-16-be, slot 12 bytes)"
+    }
+  ]
+}
