@@ -6,6 +6,8 @@ camera yet.**
 
 | Path | What |
 |---|---|
+| `FEATURES.md` | features asked for, with what the firmware already has |
+| `notes/face-detect.md` | the stock face detection and the plan for eye detection |
 | `firmware/` | **gitignored.** Put Pentax's `q_v114.EXE` and the extracted `fwdc601p.bin` here; they are Pentax's copyright |
 
 ## The update file
