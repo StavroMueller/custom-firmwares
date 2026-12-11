@@ -27,3 +27,8 @@ __pycache__/
 # Leica X2: Leica's firmware is their copyright; keep it in leica_x2/firmware/
 leica_x2/firmware/
 leica_x2/**/*.upd
+
+# Pentax Q: Pentax's firmware is their copyright; keep it in pentax_q/firmware/
+pentax_q/firmware/
+pentax_q/**/*.EXE
+pentax_q/**/fwdc*.bin
