@@ -233,8 +233,24 @@ This is the genesys-backend kind of job, not a firmware loader.
 **The firmware is plain data, not encrypted.** `esfw7C.bin` is 65,793 bytes
 (0x10101), entropy 6.1 bits/byte, and contains the string
 `EPSON   GT-X770         1.02`. The plugin loads it itself, from
-`$ISCAN_FW_DIR/esfw7C.bin` or else `/usr/share/iscan/esfw7C.bin`. Its CPU
-architecture is not identified yet.
+`$ISCAN_FW_DIR/esfw7C.bin` or else `/usr/share/iscan/esfw7C.bin`.
+
+**The CPU is an Epson S1C33** (32-bit, 16-bit instructions), Epson's own
+core. The file is a 0x100-byte `EDLA` header (with the vendor ID 0x04b8 at
+0x4a), a 64 KiB image that runs at `0x02000000`, and one trailing byte. The
+image starts with the S1C33 trap table; its reset entry, `0x02001000`, clears
+every register and sets the stack pointer to `0x1000`. Hardware registers sit
+around `0x37fc00`. `s1c33/` is a disassembler written from Epson's
+"S1C33000 Core CPU Manual" (MF1097-03):
+
+```sh
+python -m s1c33 /path/to/esfw7C.bin > esfw7C.s     # never commit this
+python -m s1c33 /path/to/esfw7C.bin --from 0x2001000 --to 0x2001100
+```
+
+Checked on the firmware: of 1,120 calls into the image, 940 land on the
+instruction just after a `ret`, and most targets start with `pushn` or
+`sub %sp`, as function starts do.
 
 The plugin only reaches the scanner through the two callbacks the host passes
 to `int_init`. That gives us a clean place to tap the traffic: our own host
@@ -301,5 +317,6 @@ hardware you own falls under the EULA's personal-use grant.
 - [x] 1600 dpi with no capture: values from the plugin's tables (static
       analysis), checked on the real scanner.
 - [x] Open firmware loader (pyusb): works on hardware, no Epson code involved.
-- [ ] Identify the CPU architecture of `esfw7C.bin`.
+- [x] Identify the CPU architecture of `esfw7C.bin`: Epson S1C33, loaded at
+      `0x02000000`. Disassembler in `s1c33/`.
 - [ ] The driver plan and the photo booth design are in [DESIGN.md](DESIGN.md).
