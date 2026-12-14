@@ -13,7 +13,9 @@ import argparse
 import sys
 
 from .disasm import Insn, disassemble
-from .image import Firmware, HEADER_SIZE, LOAD_ADDRESS
+import re
+
+from .image import DATA_POINTER, Firmware, HEADER_SIZE, LOAD_ADDRESS, RAM_CODE
 
 
 def labels_for(insns: list[Insn], traps: list[tuple[int, str, int]]) -> dict[int, str]:
@@ -33,7 +35,11 @@ def labels_for(insns: list[Insn], traps: list[tuple[int, str, int]]) -> dict[int
     return labels
 
 
-def render(insns: list[Insn], labels: dict[int, str], data: bytes, start: int, base: int) -> str:
+R8_OPERAND = re.compile(r"\[%r8\+(0x[0-9a-f]+)\]")
+
+
+def render(insns: list[Insn], labels: dict[int, str], data: bytes, start: int, base: int,
+           dp: int | None = None) -> str:
     lines = []
     for insn in insns:
         if insn.addr in labels:
@@ -43,6 +49,9 @@ def render(insns: list[Insn], labels: dict[int, str], data: bytes, start: int, b
         text = insn.text
         if insn.target is not None and insn.target in labels:
             text += f"  ; {labels[insn.target].split()[0]}"
+        m = R8_OPERAND.search(text) if dp is not None else None
+        if m:
+            text += f"  ; = {int(m.group(1), 16) + dp:#x}"
         lines.append(f"  {insn.addr:08x}:  {word:04x}  {text}")
         if insn.flow in ("return", "jump", "indirect") and not insn.delayed:
             lines.append("")
@@ -60,6 +69,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--raw", action="store_true", help="a plain binary, not an esfw file")
     p.add_argument("--base", type=parse_int,
                    help=f"load address (default {LOAD_ADDRESS:#x} for esfw files, 0 for --raw)")
+    p.add_argument("--dp", type=parse_int,
+                   help=f"value of %%r8, to show [%%r8+X] as an address "
+                        f"(default {DATA_POINTER:#x} for esfw files, none for --raw)")
     p.add_argument("--from", dest="start", type=parse_int, help="first address to show")
     p.add_argument("--to", dest="end", type=parse_int, help="address to stop at")
     a = p.parse_args(argv)
@@ -81,12 +93,19 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.base is None:
         a.base = 0 if a.raw else LOAD_ADDRESS
+    if a.dp is None and not a.raw:
+        a.dp = DATA_POINTER
     insns = disassemble(image, base=a.base)
     labels = labels_for(insns, traps)
     start = a.start if a.start is not None else a.base + (0x100 if traps else 0)
     end = a.end if a.end is not None else a.base + len(image)
     shown = [i for i in insns if start <= i.addr < end]
-    print(render(shown, labels, image, start, a.base))
+    print(render(shown, labels, image, start, a.base, a.dp))
+    if not a.raw and a.start is None and a.end is None:
+        off, size, run = RAM_CODE
+        print(f"\n; image {a.base + off:#x}-{a.base + off + size:#x}, copied to {run:#x} at reset")
+        ram = disassemble(image[off:off + size], base=run)
+        print(render(ram, labels_for(ram, traps), image[off:off + size], run, run, a.dp))
     return 0
 
 
