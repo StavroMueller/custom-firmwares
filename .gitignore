@@ -27,3 +27,6 @@ __pycache__/
 # Leica X2: Leica's firmware is their copyright; keep it in leica_x2/firmware/
 leica_x2/firmware/
 leica_x2/**/*.upd
+
+# reMarkable Paper Pro: reMarkable's proprietary display engine and waveforms, copied off the device
+remarkable_paper_pro/vendor/
