@@ -30,3 +30,4 @@ leica_x2/**/*.upd
 
 # reMarkable Paper Pro: reMarkable's proprietary display engine and waveforms, copied off the device
 remarkable_paper_pro/vendor/
+remarkable_paper_pro/nib/build*/

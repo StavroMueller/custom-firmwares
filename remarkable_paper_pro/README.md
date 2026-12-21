@@ -3,7 +3,9 @@
 Thesis research (CS): can the reMarkable Paper Pro (codename **ferrari**,
 i.MX 8M Mini, colour E Ink) run a replacement UI and OS layer, as low level
 as the platform allows, that reimplements the Supernote OS feature set?
-**Nothing has run on hardware yet.** This is the feasibility study and plan.
+**Nothing has run on hardware yet.** The feasibility study and plan are done;
+the code for M1 and M2 (`nib/`) builds for the desktop and cross-compiles
+for the tablet.
 
 Boot-chain facts come from U-Boot for OS 3.22 (U322), the newest one
 reMarkable has published. The bootloader on a current device may differ
@@ -16,6 +18,7 @@ reMarkable has published. The bootloader on a current device may differ
 | `FEATURES.md` | Supernote's feature set, mapped to tiers and milestones |
 | `ARCHITECTURE.md` | research questions, layered design, ink path, tech choices, milestones M0–M8 |
 | `SOURCES.md` | every source, with commits and licences |
+| `nib/` | **the code**: display/input HAL, ink engine, trace tools, desktop app, tablet app. See `nib/README.md` |
 | `tools/survey.sh` | read-only device survey, fed over SSH; writes nothing on the device |
 | `surveys/` | survey output, one file per device and OS version |
 | `vendor/` | **gitignored.** `libqsgepaper.so` and waveforms copied off the device; reMarkable's, not redistributable |
@@ -68,4 +71,5 @@ developer mode itself.
    `SOFTWARE.md`), run `rm_recover restore` from a Linux host, confirm the
    unit boots stock, then re-enable developer mode.
 
-Commit the survey file. After that comes M1, the code skeleton (`ARCHITECTURE.md`).
+Commit the survey file. Then follow `nib/README.md`, "Tablet": build, deploy,
+record a pen trace, and run `nib-scribble`.

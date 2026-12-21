@@ -46,36 +46,42 @@ runs on, so the whole stack runs and is tested on a desktop.
 ### Interfaces that matter
 
 ```cpp
-// hal/display: the one seam between us and the panel.
+// nib/src/hal/display.h: the one seam between us and the panel.
 enum class Refresh { Pen, Mono, Animation, UI, Content, Full };
 
 class Display {
 public:
     virtual ~Display() = default;
-    virtual Size size() const = 0;                  // 1620x2160 on ferrari
-    virtual Canvas& canvas() = 0;                   // RGB32 pixels we draw into
-    virtual void present(const Region&, Refresh) = 0;  // non-blocking
-    virtual void waitIdle() = 0;                    // for screenshots and sleep
+    virtual Size size() const = 0;                       // 1620x2160 on ferrari
+    virtual Canvas& canvas() = 0;                        // RGB32 pixels we draw into
+    virtual void present(const Rect&, Refresh) = 0;      // non-blocking
+    virtual void pump() {}                               // backend housekeeping (Qt or window events)
 };
 
-// hal/input: normalised, in screen pixels, with a monotonic timestamp.
-struct PenEvent { Timestamp t; float x, y, pressure, tiltX, tiltY; Tool tool; bool down; };
+// nib/src/hal/input.h: normalised, in screen pixels, monotonic microseconds.
+struct PenSample { Micros time; float x, y, pressure, tiltX, tiltY; PenTool tool; bool touching, button; };
 ```
+
+A wait-for-idle call (for screenshots and sleep) is left out until the
+device shows how to get one safely; `EPFramebufferSwtcon::sync()` exists but
+is a member of a subclass, so calling it needs care.
 
 `Refresh` names what the update is for, not a waveform number. Each
 backend maps it to the device's modes, so the 3.28-style ABI churn stays
-inside `hal/display/epfb`.
+inside `nib/src/hal/epfb_display.cpp`.
 
 ### The ink path (the latency-critical loop)
 
 ```
-evdev pen (~1700 ev/s) → input thread → stroke builder → rasterise segment into canvas
+evdev pen (~1700 ev/s) → poll loop → stroke builder → rasterise segment into canvas
                                                        → present(segmentRect, Pen)  [mono, fast]
 on pen-up / idle 300 ms → re-render the stroke's bounds → present(bounds, Content)  [colour, anti-aliased]
 ```
 
-- The input thread does no allocation and takes no lock shared with the UI
-  thread. A lock-free SPSC ring carries events.
+- One thread: `poll()` on the input devices, with the timeout set by the
+  next flush deadline (capped at 5 ms so the engine's Qt events get
+  processed). A separate input thread is a later decision, made only if
+  measurements show the loop is the bottleneck.
 - Flushes are batched by time (about 8 ms, as quill does), not per event.
   Disjoint rects in one `present` cost the same as one (single-source
   measurement).
@@ -116,6 +122,7 @@ is a thesis result in its own right.
 | PDF/EPUB | MuPDF (AGPL-3.0) **or** PDFium (BSD) | MuPDF covers PDF, EPUB, CBZ, XPS and FB2 in one library but makes the project AGPL; decide before M6 |
 | HWR | open on-device online-HWR model under ONNX Runtime, to evaluate | MyScript is commercial |
 | Tests | doctest; recorded evdev traces replayed through the real ink path | deterministic, runs in CI |
+| Data flow in tests | `InkSession` takes time from samples, never the clock | replays are bit-identical |
 
 ## Milestones
 
@@ -125,8 +132,8 @@ the rootfs, `/boot` or the boot partitions until M8.
 | # | Goal | Done when |
 |---|---|---|
 | **M0** | **Bring-up and safety.** Enable developer mode (permanent OTP mark, see `SOFTWARE.md`). SSH in, run `tools/survey.sh` (read-only), copy the survey and `libqsgepaper.so` off the device, then **prove recovery**: enter recovery mode and run `rm_recover restore` once on the spare unit, then re-enable developer mode | we have a survey for our OS version and have recovered the unit once by hand |
-| M1 | **Skeleton.** CMake, HAL interfaces, SDL backend, evdev backend, trace recorder/replayer | a pen trace recorded on the device replays as strokes on the desktop |
-| M2 | **Hello ink.** epfb backend and takeover script; pen strokes with Pen-mode flushes and a Content re-render | ink on the panel; latency numbers in `notes/latency.md` |
+| M1 | **Skeleton.** CMake, HAL interfaces, SDL backend, evdev backend, trace recorder/replayer | a pen trace recorded on the device replays as strokes on the desktop. *Code done in `nib/`; waiting on a real recording* |
+| M2 | **Hello ink.** epfb backend and takeover script; pen strokes with Pen-mode flushes and a Content re-render | ink on the panel; latency numbers in `notes/latency.md`. *Code done (`nib-scribble`); untested on hardware* |
 | M3 | Note core: pens, erasers, layers, undo, storage | notes survive a forced power-off mid-write |
 | M4 | Shell: toolbar, sidebar, gestures, file manager, templates, pages, lasso, straight line, front light | daily-usable notebook |
 | M5 | Organisation: headings, keywords, stars, links, text boxes, to-do, search, export, sleep screen | |
