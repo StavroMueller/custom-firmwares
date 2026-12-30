@@ -90,15 +90,29 @@ The packet size (512 at high speed) is kept in the global at `0x3bc`.
 
 **(unverified on the scanner.)**
 
+## Building and trying our firmware
+
+Source is in `fw/`, assembled by `s1c33/asm.py` (same encoding tables as the
+disassembler; the tests assemble and disassemble every form and compare):
+
+```sh
+python -m s1c33.firmware fw/lamp_blink.s v500-lamp-blink.bin
+```
+
+To try it: power-cycle the scanner, open the scanner page, Connect, drop the
+`.bin` on the page (it replaces the stored firmware: drop Epson's download
+again afterwards), click Scan. The page uploads it; the scan itself then
+fails, because our image doesn't answer USB. Power-cycle to get back.
+
 ## Plan
 
-1. **First image of our own, a lamp blink.** Reset entry at `0x02001000`:
-   set `%sp`, do the `0x48xxx` writes the stock startup does, then switch the
-   lamp on and off about once a second, forever. A blinking lamp proves our
-   code runs, with no USB code needed. The lamp is an LED (no warm-up), so
-   blinking it is harmless.
-2. **A small assembler**, from the same tables as the disassembler, so the
-   firmware is source we can read.
+1. **First image of our own, a lamp blink** (`fw/lamp_blink.s`). Reset entry
+   at `0x02001000`: set `%sp`, set the trap table as the stock startup does,
+   then switch the lamp on and off about once a second, forever. A blinking
+   lamp proves our code runs, with no USB code needed. Steady light means a
+   trap went to our fault handler. The lamp is an LED (no warm-up), so
+   blinking it is harmless. **(not yet tried on the scanner)**
+2. ~~A small assembler~~: `s1c33/asm.py`.
 3. **USB**: receive a command, answer `1b 03` (status) and `1b 13`
    (identity). The existing page can then talk to our firmware.
 4. **Scanner chip**: lamp, carriage motor with home sensor (end stops
